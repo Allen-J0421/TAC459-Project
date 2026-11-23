@@ -1,0 +1,10 @@
+.env
+**/.env
+**/node_modules
+**/node_modules.nosync
+**/.venv
+**/.venv.nosync
+**/__pycache__
+frontend/dist
+data
+rules/source

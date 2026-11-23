@@ -1,0 +1,30 @@
+# secrets
+.env
+backend/.env
+
+# python
+__pycache__/
+*.pyc
+.venv
+.venv.nosync/
+.pytest_cache/
+
+# node
+node_modules
+node_modules.nosync/
+frontend/dist/
+
+# data (MV-Foul is under NDA; uploads and DB are runtime state)
+data/mvfoul/*
+!data/mvfoul/README.md
+data/uploads/
+data/*.db
+data/*.db-*
+
+# large source PDF (download link in rules/source/README.md)
+rules/source/*.pdf
+
+.DS_Store
+
+# build cache
+*.tsbuildinfo

@@ -1,0 +1,37 @@
+import { BookOpen, Brain, ScanEye, UserCheck, Video } from "lucide-react";
+import UploadBox from "../components/UploadBox";
+import { PageHeader } from "../components/ui";
+
+const HOW = [
+  { Icon: Video, t: "Input", d: "Upload a clip and describe the incident" },
+  { Icon: ScanEye, t: "Perception", d: "Gemini notes players, contact and timing" },
+  { Icon: BookOpen, t: "Rule context", d: "Relevant IFAB Laws are attached" },
+  { Icon: Brain, t: "AI reasoning", d: "Rules applied to evidence; a graph explains why" },
+  { Icon: UserCheck, t: "Human review", d: "You accept, reject or ask for more review" },
+];
+
+export default function Review() {
+  return (
+    <div className="page">
+      <PageHeader
+        eyebrow="Review incident"
+        title="Review a disputed play"
+        sub="Upload a clip and describe the incident. RefAI analyses the play, applies the Laws of the Game and gives a recommendation. You make the final call."
+      />
+      <div className="two-col">
+        <UploadBox mode="review" cta="Analyze with RefAI" />
+        <aside className="card how" aria-label="How RefAI works">
+          <h2>How RefAI works</h2>
+          <ol className="timeline">
+            {HOW.map(({ Icon, t, d }) => (
+              <li key={t}>
+                <span className="tl-ico"><Icon size={16} aria-hidden /></span>
+                <span><strong>{t}</strong><small>{d}</small></span>
+              </li>
+            ))}
+          </ol>
+        </aside>
+      </div>
+    </div>
+  );
+}
