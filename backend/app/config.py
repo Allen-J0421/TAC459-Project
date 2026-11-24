@@ -24,8 +24,9 @@ class Settings:
     rule_ids: list[str] = field(
         default_factory=lambda: [s.strip() for s in os.getenv("RULE_IDS", "L11,L12,L14").split(",") if s.strip()]
     )
-    max_views: int = field(default_factory=lambda: int(os.getenv("MAX_VIEWS", "2")))
+    max_views: int = field(default_factory=lambda: int(os.getenv("MAX_VIEWS", "4")))
     max_upload_mb: int = field(default_factory=lambda: int(os.getenv("MAX_UPLOAD_MB", "50")))
+    max_total_upload_mb: int = field(default_factory=lambda: int(os.getenv("MAX_TOTAL_UPLOAD_MB", "100")))
     data_dir: Path = field(default_factory=lambda: Path(os.getenv("DATA_DIR", str(WORKSPACE / "data"))))
     rules_dir: Path = field(default_factory=lambda: Path(os.getenv("RULES_DIR", str(WORKSPACE / "rules" / "laws"))))
     frontend_dist: Path = field(
@@ -34,6 +35,11 @@ class Settings:
     cors_origins: list[str] = field(
         default_factory=lambda: [s.strip() for s in os.getenv("CORS_ORIGINS", "http://localhost:5173").split(",") if s.strip()]
     )
+
+    def __post_init__(self) -> None:
+        for name in ("max_views", "max_upload_mb", "max_total_upload_mb"):
+            if getattr(self, name) < 1:
+                raise ValueError(f"{name.upper()} must be a positive integer")
 
     @property
     def db_path(self) -> Path:

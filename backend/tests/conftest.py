@@ -19,5 +19,8 @@ def isolated_settings(tmp_path, monkeypatch):
     monkeypatch.setattr(settings, "frontend_dist", tmp_path / "no-dist")
     monkeypatch.setattr(settings, "mock_gemini", True)
     monkeypatch.setattr(settings, "rule_ids", ["L12"])
+    monkeypatch.setattr(settings, "max_views", 4)
+    monkeypatch.setattr(settings, "max_upload_mb", 50)
+    monkeypatch.setattr(settings, "max_total_upload_mb", 100)
     monkeypatch.setattr(runner, "_pause", lambda: None)
     yield

@@ -97,9 +97,9 @@ export default function Training() {
 
       <div className="train-grid">
         <section>
-          <h2 className="section-title"><Target size={18} aria-hidden /> New training clip</h2>
-          <p className="muted small">RefAI analyses it in the background and keeps its decision hidden until you answer.</p>
-          <UploadBox mode="training" profileId={profile.id} cta="Start training on this clip" showDescription={false} />
+          <h2 className="section-title"><Target size={18} aria-hidden /> New training incident</h2>
+          <p className="muted small">Upload views of the same play. RefAI analyses them together and keeps its decision hidden until you answer.</p>
+          <UploadBox mode="training" profileId={profile.id} cta="Start training on this incident" showDescription={false} />
         </section>
         <section>
           <h2 className="section-title"><TrendingUp size={18} aria-hidden /> Your clips</h2>

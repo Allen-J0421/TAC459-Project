@@ -34,9 +34,9 @@ export const api = {
   getProfile: (id: string) => req<Profile>(`/api/profiles/${id}`),
   stats: (id: string) => req<Stats>(`/api/profiles/${id}/stats`),
 
-  createCase: (video: File, description: string, mode: "review" | "training", profileId?: string | null) => {
+  createCase: (videos: File[], description: string, mode: "review" | "training", profileId?: string | null) => {
     const form = new FormData();
-    form.append("video", video);
+    videos.forEach((video) => form.append("video", video));
     form.append("description", description);
     form.append("mode", mode);
     if (profileId) form.append("profile_id", profileId);

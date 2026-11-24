@@ -83,7 +83,9 @@ def _get_case_or_404(case_id: str) -> dict:
 def health():
     book = load_rulebook(settings.rules_dir)
     return {"ok": True, "mock": settings.mock_gemini, "model": "mock" if settings.mock_gemini else settings.gemini_model,
-            "api_key_set": bool(settings.gemini_api_key), "rules_grounded": book.grounded, "laws": sorted(book.laws)}
+            "api_key_set": bool(settings.gemini_api_key), "rules_grounded": book.grounded, "laws": sorted(book.laws),
+            "max_views": settings.max_views, "max_upload_mb": settings.max_upload_mb,
+            "max_total_upload_mb": settings.max_total_upload_mb}
 
 
 @app.post("/api/profiles")
@@ -109,35 +111,51 @@ def get_profile_stats(profile_id: str):
 # ---------------------------------------------------------------- cases
 
 @app.post("/api/cases", status_code=201)
-def create_case(background: BackgroundTasks, video: UploadFile = File(...), description: str = Form(""),
+def create_case(background: BackgroundTasks, video: list[UploadFile] = File(...), description: str = Form(""),
                 mode: str = Form("review"), profile_id: str | None = Form(None)):
     if mode not in {"review", "training"}:
         raise HTTPException(400, "mode must be 'review' or 'training'")
     if mode == "training" and (not profile_id or db.get_profile(profile_id) is None):
         raise HTTPException(400, "Training mode needs a valid profile_id")
-    ext = Path(video.filename or "").suffix.lower()
-    if not ((video.content_type or "").startswith("video/") or ext in VIDEO_EXTS):
-        raise HTTPException(415, "Please upload a video file (mp4, mov, webm)")
+    # Repeated `video` fields accept multiple views; a legacy single field still works.
+    if not video or len(video) > settings.max_views:
+        raise HTTPException(400, f"Upload 1–{settings.max_views} camera views of the same incident")
+    for i, clip in enumerate(video):
+        ext = Path(clip.filename or "").suffix.lower()
+        if not ((clip.content_type or "").startswith("video/") or ext in VIDEO_EXTS):
+            raise HTTPException(415, f"View {i + 1}: please upload a video file (mp4, mov, webm)")
     if len(description) > 500:
         raise HTTPException(400, "Description is limited to 500 characters")
 
     case_id = db.new_id()
     folder = settings.uploads_dir / case_id
     folder.mkdir(parents=True, exist_ok=True)
-    dest = folder / f"view0{ext if ext in VIDEO_EXTS else '.mp4'}"
     limit = settings.max_upload_mb * 1024 * 1024
-    written = 0
-    with dest.open("wb") as fh:
-        while chunk := video.file.read(1024 * 1024):
-            written += len(chunk)
-            if written > limit:
-                fh.close()
-                shutil.rmtree(folder, ignore_errors=True)
-                raise HTTPException(413, f"Video is larger than {settings.max_upload_mb} MB")
-            fh.write(chunk)
-
-    db.create_case(case_id=case_id, mode=mode, description=description, video_paths=[str(dest)],
-                   profile_id=profile_id)
+    total_limit = settings.max_total_upload_mb * 1024 * 1024
+    total = 0
+    paths = []
+    try:
+        for i, clip in enumerate(video):
+            ext = Path(clip.filename or "").suffix.lower()
+            dest = folder / f"view{i}{ext if ext in VIDEO_EXTS else '.mp4'}"
+            written = 0
+            with dest.open("wb") as fh:
+                while chunk := clip.file.read(1024 * 1024):
+                    written += len(chunk)
+                    total += len(chunk)
+                    if written > limit:
+                        raise HTTPException(413, f"View {i + 1} is larger than {settings.max_upload_mb} MB")
+                    if total > total_limit:
+                        raise HTTPException(413, f"Videos together exceed {settings.max_total_upload_mb} MB")
+                    fh.write(chunk)
+            if not written:
+                raise HTTPException(400, f"View {i + 1} is empty")
+            paths.append(str(dest))
+        db.create_case(case_id=case_id, mode=mode, description=description, video_paths=paths,
+                       profile_id=profile_id)
+    except Exception:
+        shutil.rmtree(folder, ignore_errors=True)
+        raise
     background.add_task(runner.run_pipeline, case_id)
     return {"id": case_id}
 
