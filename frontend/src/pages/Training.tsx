@@ -5,6 +5,7 @@ import UploadBox from "../components/UploadBox";
 import { EmptyState, PageHeader } from "../components/ui";
 import { api } from "../lib/api";
 import { fmtWhen, useProfile } from "../lib/profile";
+import { useSuit } from "../lib/theme";
 import type { CaseView, Stats } from "../lib/types";
 
 const pct = (v: number | null) => (v == null ? "–" : `${Math.round(v * 100)}%`);
@@ -15,6 +16,7 @@ export default function Training() {
   const [error, setError] = useState<string | null>(null);
   const [stats, setStats] = useState<Stats | null>(null);
   const [cases, setCases] = useState<CaseView[]>([]);
+  useSuit("tactics");
 
   useEffect(() => {
     if (!profile) return;

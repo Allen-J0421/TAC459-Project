@@ -30,6 +30,15 @@ PY
 
 4. Unzip `clips.nosync/mvfouls/test.zip` and inspect `annotations.json` before importing anything (see `TODO.md`).
 
+**Current local copy (2026-11-23):** the **720p** test split was downloaded instead (`test_720p.zip`,
+1.45 GB, sha256 `62aae41a…8f8611`, verified) and unzipped to `clips.nosync/test_720p/`:
+`annotations.json` + `action_<N>/clip_<i>.mp4` for 301 actions (212 with 2 views, 74 with 3, 15 with 4).
+`Clips[].Url` `Dataset/Test/action_N/clip_i` → `test_720p/action_N/clip_i.mp4`. Four extra unreferenced
+files (`Testaux_clip_1.mp4`, `Validaux_clip_1.mp4`) can be ignored. Severity codes (unverified — check
+the VARS repo's label mapping before importing): `1.0` no card,
+`2.0` borderline no card/yellow, `3.0` yellow, `4.0` borderline yellow/red, `5.0` red, `""` with
+`Offence: No offence`; `Offence: Between` marks borderline offence calls.
+
 Each teammate who downloads the data must sign the NDA themselves; don't pass the password or clips on.
 
 Everything in this folder except this README is git-ignored. Do not redistribute the clips.

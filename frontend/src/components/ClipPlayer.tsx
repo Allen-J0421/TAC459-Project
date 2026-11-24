@@ -1,4 +1,4 @@
-import { forwardRef, useImperativeHandle, useRef, useState } from "react";
+import { forwardRef, useImperativeHandle, useRef, useState, type ReactNode } from "react";
 import { api } from "../lib/api";
 
 export interface ClipHandle {
@@ -8,10 +8,12 @@ export interface ClipHandle {
 interface Props {
   caseId: string;
   views: number;
+  /** Decorative layer drawn over the top of the video (e.g. the broadcast-style call banner). */
+  overlay?: ReactNode;
 }
 
 /** Video with camera-view switcher; parents call ref.seek(t, view) from graph/evidence clicks. */
-const ClipPlayer = forwardRef<ClipHandle, Props>(function ClipPlayer({ caseId, views }, ref) {
+const ClipPlayer = forwardRef<ClipHandle, Props>(function ClipPlayer({ caseId, views, overlay }, ref) {
   const [view, setView] = useState(0);
   const video = useRef<HTMLVideoElement>(null);
   const pending = useRef<number | null>(null);
@@ -21,7 +23,7 @@ const ClipPlayer = forwardRef<ClipHandle, Props>(function ClipPlayer({ caseId, v
     if (!v) return;
     v.currentTime = Math.max(0, t);
     v.pause();
-    v.scrollIntoView({ behavior: "smooth", block: "center" });
+    v.scrollIntoView({ behavior: "smooth", block: "nearest" });
   };
 
   useImperativeHandle(ref, () => ({
@@ -37,6 +39,7 @@ const ClipPlayer = forwardRef<ClipHandle, Props>(function ClipPlayer({ caseId, v
 
   return (
     <div className="clip">
+      {overlay && <div className="clip-overlay">{overlay}</div>}
       <video
         ref={video}
         key={view}

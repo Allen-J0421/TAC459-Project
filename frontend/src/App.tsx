@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { NavLink, Route, Routes } from "react-router-dom";
-import { BookOpen, CircleAlert, GraduationCap, History as HistoryIcon, Info, QrCode, ScanEye, TriangleAlert } from "lucide-react";
+import { BookOpen, CircleAlert, GraduationCap, History as HistoryIcon, Info, Moon, QrCode, ScanEye, Sun, SunMoon, TriangleAlert } from "lucide-react";
 import { api } from "./lib/api";
+import { fmtLATime, useTheme, type ThemePref } from "./lib/theme";
 import type { Health } from "./lib/types";
 import CaseResult from "./pages/CaseResult";
 import History from "./pages/History";
@@ -21,16 +22,38 @@ const NAV = [
 function Logo() {
   return (
     <svg width="34" height="34" viewBox="0 0 32 32" aria-hidden>
-      <defs>
-        <linearGradient id="lg" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#3b82f6" />
-          <stop offset="1" stopColor="#1d4ed8" />
-        </linearGradient>
-      </defs>
-      <rect width="32" height="32" rx="9" fill="url(#lg)" />
-      <path d="M9 21c3-1 6-4 8-9l6 2c-2 5-6 9-12 10z" fill="#fff" />
-      <circle cx="22" cy="9" r="3" fill="#fff" />
+      <rect width="32" height="32" rx="9" style={{ fill: "var(--primary)" }} />
+      <path d="M9 21c3-1 6-4 8-9l6 2c-2 5-6 9-12 10z" style={{ fill: "var(--on-primary)" }} />
+      <circle cx="22" cy="9" r="3" style={{ fill: "var(--on-primary)" }} />
     </svg>
+  );
+}
+
+const THEME_OPTIONS: { key: ThemePref; label: string; Icon: typeof Sun }[] = [
+  { key: "auto", label: "Auto", Icon: SunMoon },
+  { key: "light", label: "Light", Icon: Sun },
+  { key: "dark", label: "Dark", Icon: Moon },
+];
+
+/** Auto follows LA sunrise/sunset; Light/Dark pin the theme on this device. */
+function ThemeSwitch() {
+  const { pref, setPref, theme, next } = useTheme();
+  const note =
+    pref === "auto"
+      ? `${theme === "dark" ? "Dark" : "Light"} until ${theme === "dark" ? "sunrise" : "sunset"} · ${fmtLATime(next)} LA`
+      : `${theme === "dark" ? "Dark" : "Light"} pinned · Auto follows LA sun`;
+  return (
+    <>
+      <div className="theme-switch" role="radiogroup" aria-label="Theme">
+        {THEME_OPTIONS.map(({ key, label, Icon }) => (
+          <button key={key} role="radio" aria-checked={pref === key} className={pref === key ? "on" : ""} onClick={() => setPref(key)} title={label}>
+            <Icon size={13} aria-hidden />
+            {label}
+          </button>
+        ))}
+      </div>
+      <small className="theme-note">{note}</small>
+    </>
   );
 }
 
@@ -67,6 +90,7 @@ export default function App() {
           </NavLink>
         ))}
         <div className="side-foot">
+          <ThemeSwitch />
           <div className={`status-pill ${status.tone}`}>
             <i aria-hidden />
             <span>{status.text}</span>

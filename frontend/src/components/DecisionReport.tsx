@@ -10,6 +10,18 @@ const LOCATION: Record<string, string> = {
   unclear: "Location unclear",
 };
 
+/** Broadcast-style "lower third" laid over the clip. Decorative: the VerdictCard carries the same facts. */
+export function CallBanner({ c }: { c: CaseView }) {
+  const d = c.decision!;
+  return (
+    <div className="call-banner" aria-hidden>
+      <span className="cb-k">RefAI call</span>
+      <span className="cb-v"><SeverityIcon severity={d.severity} size={20} />{d.severity}</span>
+      <span className="cb-m">{d.action_type} · {d.restart} · {Math.round(d.confidence * 100)}%</span>
+    </div>
+  );
+}
+
 /** Headline recommendation shown beside the clip. */
 export function VerdictCard({ c }: { c: CaseView }) {
   const d = c.decision!;
