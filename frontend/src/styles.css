@@ -400,8 +400,11 @@ select { appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmln
 
 /* ---------- upload ---------- */
 .upload { padding: 18px; }
-.upload-grid { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 18px; }
+.upload-grid { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); align-items: start; gap: 18px; }
 .upload.solo .upload-grid { grid-template-columns: 1fr; }
+.upload-media { min-width: 0; display: flex; flex-direction: column; gap: 12px; }
+.upload-media > p { margin: 0; }
+.upload-count { font-variant-numeric: tabular-nums; }
 .drop {
   position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; height: 100%; min-height: 230px;
   border: 1.5px dashed var(--border-strong); border-radius: var(--r); background: linear-gradient(180deg, var(--drop-bg), var(--surface-2));
@@ -414,9 +417,13 @@ select { appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmln
 .drop-ico { width: 52px; height: 52px; border-radius: 14px; display: grid; place-items: center; background: var(--surface); color: var(--primary); box-shadow: var(--shadow), 0 0 0 1px var(--border); margin-bottom: 6px; }
 .drop input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
 .drop:focus-within { box-shadow: var(--ring); border-color: var(--primary); }
+.drop.compact { min-height: 130px; height: auto; }
+.drop.compact .drop-ico { display: none; }
+.drop[aria-disabled="true"] { opacity: 0.65; cursor: default; }
+.drop[aria-disabled="true"] input { cursor: default; }
 .preview { border-radius: var(--r); overflow: hidden; border: 1px solid var(--border); background: #000; }
 .preview video { width: 100%; max-height: 260px; display: block; }
-.file-meta { display: flex; align-items: center; gap: 8px; background: var(--surface); padding: 8px 8px 8px 12px; font-size: 0.84rem; color: var(--text-2); }
+.file-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; background: var(--surface); padding: 8px 8px 8px 12px; font-size: 0.84rem; color: var(--text-2); }
 .file-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 550; }
 .upload .field { margin: 0; }
 .upload textarea { flex: 1; min-height: 180px; }

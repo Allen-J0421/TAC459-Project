@@ -58,7 +58,7 @@ const ClipPlayer = forwardRef<ClipHandle, Props>(function ClipPlayer({ caseId, v
         <div className="seg" role="tablist" aria-label="Camera view">
           {Array.from({ length: views }, (_, i) => (
             <button key={i} role="tab" aria-selected={view === i} className={view === i ? "on" : ""} onClick={() => setView(i)}>
-              {i === 0 ? "Live" : `View ${i}`}
+              View {i + 1}
             </button>
           ))}
         </div>

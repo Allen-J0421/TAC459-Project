@@ -58,7 +58,9 @@ def _run(case_id: str, case: dict, usage: list[dict]) -> dict:
     """One LangSmith trace per case (no-op when tracing is off). Raises so the trace records failures."""
     db.update_case(case_id, status="running", stage="perception", error=None)
     client = get_client()
-    views = case["video_paths"][: max(1, settings.max_views)]
+    # Limits are enforced when accepting uploads. Never silently drop a saved view,
+    # including when retrying an older case after MAX_VIEWS has been lowered.
+    views = case["video_paths"]
 
     perception, u = perception_mod.run(client, views, case["description"])
     usage.append(u)

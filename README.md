@@ -1,10 +1,10 @@
 # RefAI — Rule-Grounded Review, Referee Training & Reasoning Graph
 
 TAC 459 capstone prototype (Team 3 · BrainTrust). RefAI helps soccer referees review disputed plays:
-upload a clip, and RefAI recommends a ruling with an explanation, the Laws it relies on, and an
+upload one or more views of the same incident, and RefAI recommends a ruling with an explanation, the Laws it relies on, and an
 interactive **reasoning graph** (Evidence → Rule → Inference → Decision). The referee keeps the final call.
 
-**Referee Training mode:** RefAI analyses a clip but keeps its decision hidden on the server. The trainee
+**Referee Training mode:** RefAI analyses the uploaded views together but keeps its decision hidden on the server. The trainee
 watches, submits a ruling + rationale, then gets a You-vs-RefAI comparison, personalised coaching
 (based on their history), and the reasoning graph with what they covered / missed highlighted.
 
@@ -82,7 +82,50 @@ cd backend && .venv/bin/python -m pytest -q
 
 Covers the rule loader, graph repair + citation guard, verdict scoring, the training **leak check**
 (no decision/graph/explanation before an attempt), per-profile reveal, range requests for video,
-and the real Gemini code path with a fake client.
+multi-view upload limits and cleanup, retry without losing views, and the real Gemini code path
+with a fake client. Tests do not call the live Gemini service.
+
+Frontend component tests (Node 20.19+ or 22.12+) and the TypeScript/production build:
+
+```bash
+cd frontend
+npm ci
+npm test
+npm run build
+```
+
+These tests cover both upload modes, appending and removing views, drag-and-drop, configured
+limits, failed upload retries, duplicate-submit protection, and preview URL cleanup.
+
+## Uploading multiple camera views
+
+Both **Review Incident** and **Training** accept one or more videos of the **same event**. Select
+several files at once or drag them onto the upload area, then add or remove individual views before
+submitting. Each view has its own preview, filename and size. One submission creates one case and
+one combined analysis, using every accepted view. The result player lets you switch between views;
+Training keeps the analysis hidden until you submit your own ruling, as before.
+
+Defaults: **4 views**, **50 MiB per video**, **100 MiB combined video payload** per submission.
+The interface reads the actual limits from `/api/health`. Exceeding a limit rejects the submission
+rather than silently dropping views. Keep each clip under 30 seconds; duration is advisory, not
+validated. Camera angles and slow-motion replays may have different start times and speeds; playback
+is independent and observation timestamps belong to the specified view, not a shared timeline.
+
+The API remains `POST /api/cases` with multipart fields `video`, `description`, `mode`, and optional
+`profile_id`. Repeat the **same `video` field** for each view, in the desired order. Existing clients
+sending a single `video` still work; response shape and case IDs are unchanged. For example:
+
+```bash
+curl http://localhost:8000/api/cases \
+  -F 'mode=review' \
+  -F 'video=@clip_0.mp4' \
+  -F 'video=@clip_1.mp4'
+```
+
+Training requests additionally use `mode=training` and a valid `profile_id`. All files must pass
+validation before analysis is queued; failed saves remove the submission's partially saved files.
+No database migration is needed. Existing cases and retries keep all their saved views, even if
+the upload limit is later lowered.
 
 ## Environment variables
 
@@ -92,8 +135,9 @@ and the real Gemini code path with a fake client.
 | `GEMINI_MODEL` | `gemini-3.8-flash` | Any Gemini model that accepts video |
 | `MOCK_GEMINI` | `0` | `1` = canned responses for UI work (banner shown) |
 | `RULE_IDS` | `L11,L12,L14` | Laws sent to the model |
-| `MAX_VIEWS` | `2` | Camera views per case sent to Gemini |
-| `MAX_UPLOAD_MB` | `50` | Upload size limit |
+| `MAX_VIEWS` | `4` | Maximum camera views accepted per new submission |
+| `MAX_UPLOAD_MB` | `50` | Per-video size limit in MiB |
+| `MAX_TOTAL_UPLOAD_MB` | `100` | Combined video payload size limit per submission in MiB (excludes multipart overhead) |
 | `DATA_DIR` | `./data` | SQLite DB + uploads (Railway volume) |
 | `SOCCERNET_PASSWORD` | — | MV-Foul download (see `data/mvfoul/README.md`) |
 | `LANGSMITH_TRACING` | `false` | `true` = send traces to LangSmith (needs `LANGSMITH_API_KEY`) |
@@ -118,9 +162,15 @@ works in mock mode too, and is disabled in the test suite (see `backend/app/trac
 4. Variables: `GEMINI_API_KEY`, optionally `GEMINI_MODEL`, `RULE_IDS`, and the `LANGSMITH_*` trio for tracing.
 5. Settings → Networking → Generate Domain. Open `https://<domain>/share` and project the QR code.
 
+For multi-view uploads, an existing Railway variable `MAX_VIEWS=2` continues to enforce a two-view
+limit. Set it to `4` during your next deployment if you want four views; changing the code default
+does not override an explicitly configured variable. Optionally set `MAX_TOTAL_UPLOAD_MB` to adjust
+the combined payload limit. All three upload limits must be positive integers. This feature does
+not change your production environment variables automatically.
+
 ## Known limitations
 
-- Single uploaded camera angle; Gemini's video perception can miss contact details, so the
+- Even with multiple camera angles, Gemini's video perception can miss contact details, so the
   `Inconclusive` / "Review recommended" flags are shown prominently. RefAI is advisory only.
 - Only Laws 11, 12 and 14 are loaded (`RULE_IDS`); citations are at section level (e.g. `L12.4`), and
   L12.4 (Disciplinary action) is long, so card decisions all cite that one section. If `rules/laws/` is

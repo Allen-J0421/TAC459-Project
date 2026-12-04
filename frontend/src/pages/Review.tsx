@@ -3,7 +3,7 @@ import UploadBox from "../components/UploadBox";
 import { PageHeader } from "../components/ui";
 
 const HOW = [
-  { Icon: Video, t: "Input", d: "Upload a clip and describe the incident" },
+  { Icon: Video, t: "Input", d: "Upload views of one incident and describe the play" },
   { Icon: ScanEye, t: "Perception", d: "Gemini notes players, contact and timing" },
   { Icon: BookOpen, t: "Rule context", d: "Relevant IFAB Laws are attached" },
   { Icon: Brain, t: "AI reasoning", d: "Rules applied to evidence; a graph explains why" },
@@ -16,7 +16,7 @@ export default function Review() {
       <PageHeader
         eyebrow="Review incident"
         title="Review a disputed play"
-        sub="Upload a clip and describe the incident. RefAI analyses the play, applies the Laws of the Game and gives a recommendation. You make the final call."
+        sub="Upload one or more views of the same incident. RefAI combines the angles, applies the Laws of the Game and gives a recommendation. You make the final call."
       />
       <div className="two-col">
         <UploadBox mode="review" cta="Analyze with RefAI" />

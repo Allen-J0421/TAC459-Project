@@ -32,6 +32,9 @@ export interface Health {
   api_key_set: boolean;
   rules_grounded: boolean;
   laws: string[];
+  max_views: number;
+  max_upload_mb: number;
+  max_total_upload_mb: number;
 }
 
 export interface Profile {
