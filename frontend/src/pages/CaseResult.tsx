@@ -1,6 +1,5 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { Group, Panel, Separator, useDefaultLayout } from "react-resizable-panels";
 import { ChevronLeft, CircleCheck, CircleX, Cpu, EyeOff, Play, RotateCcw, SearchCheck } from "lucide-react";
 import ClipPlayer, { type ClipHandle } from "../components/ClipPlayer";
 import DecisionReport, { CallBanner, VerdictCard } from "../components/DecisionReport";
@@ -12,62 +11,12 @@ import { api } from "../lib/api";
 import { fmtTime, fmtWhen, useProfile } from "../lib/profile";
 import { useSuit } from "../lib/theme";
 import type { ActionType, CaseView, Restart, Severity } from "../lib/types";
-import { safeStorage, useMedia } from "../lib/useMedia";
 
 const ACTIONS = [
   { key: "accept", label: "Accept", Icon: CircleCheck, cls: "ok" },
   { key: "more_review", label: "More review", Icon: SearchCheck, cls: "neutral" },
   { key: "reject", label: "Reject", Icon: CircleX, cls: "bad" },
 ] as const;
-
-/** Draggable divider between resizable cells. */
-function Gutter({ dir }: { dir: "h" | "v" }) {
-  return (
-    <Separator className={`gutter gutter-${dir}`}>
-      <span className="grip" aria-hidden />
-    </Separator>
-  );
-}
-
-/** Desktop workspace: [ video | cards ] over [ details ], with the reasoning graph in a right-hand column. */
-function Workspace({ clip, side, details, graph }: { clip: ReactNode; side: ReactNode; details: ReactNode; graph: ReactNode | null }) {
-  const outerIds = graph ? ["main", "graph"] : ["main"];
-  const outer = useDefaultLayout({ id: "refai-case-outer", storage: safeStorage, panelIds: outerIds });
-  const rows = useDefaultLayout({ id: "refai-case-rows", storage: safeStorage });
-  const top = useDefaultLayout({ id: "refai-case-top", storage: safeStorage });
-
-  return (
-    <Group id="refai-case-outer" orientation="horizontal" className="ws" defaultLayout={outer.defaultLayout} onLayoutChanged={outer.onLayoutChanged}>
-      <Panel id="main" defaultSize={graph ? "72" : "100"} minSize="45">
-        <Group id="refai-case-rows" orientation="vertical" defaultLayout={rows.defaultLayout} onLayoutChanged={rows.onLayoutChanged}>
-          <Panel id="top" defaultSize="56" minSize={200}>
-            <Group id="refai-case-top" orientation="horizontal" defaultLayout={top.defaultLayout} onLayoutChanged={top.onLayoutChanged}>
-              <Panel id="video" defaultSize="60" minSize={260}>
-                <div className="ws-cell ws-video">{clip}</div>
-              </Panel>
-              <Gutter dir="h" />
-              <Panel id="cards" defaultSize="40" minSize={280}>
-                <div className="ws-cell ws-scroll">{side}</div>
-              </Panel>
-            </Group>
-          </Panel>
-          <Gutter dir="v" />
-          <Panel id="details" defaultSize="44" minSize={120}>
-            <div className="ws-cell ws-scroll details">{details}</div>
-          </Panel>
-        </Group>
-      </Panel>
-      {graph && (
-        <>
-          <Gutter dir="h" />
-          <Panel id="graph" defaultSize="28" minSize={300}>
-            <div className="ws-cell ws-graph">{graph}</div>
-          </Panel>
-        </>
-      )}
-    </Group>
-  );
-}
 
 export default function CaseResult() {
   const { id = "" } = useParams();
@@ -76,7 +25,6 @@ export default function CaseResult() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const clipRef = useRef<ClipHandle>(null);
-  const wide = useMedia("(min-width: 1100px)");
 
   const load = useCallback(() => {
     api.getCase(id, profile?.id).then(setC).catch((e: Error) => setError(e.message));
@@ -212,7 +160,7 @@ export default function CaseResult() {
   );
 
   const graph = revealed ? (
-    <ReasoningGraph graph={c.graph!} overlay={overlay} ruleSnippets={c.rule_snippets} onSeek={seek} vertical={wide} />
+    <ReasoningGraph graph={c.graph!} overlay={overlay} ruleSnippets={c.rule_snippets} onSeek={seek} views={c.views} />
   ) : null;
 
   const header = (
@@ -225,36 +173,12 @@ export default function CaseResult() {
             <span className={`badge ${training ? "violet" : "blue"}`}>{training ? "Training" : "Review"}</span>
             <span>{fmtWhen(c.created_at)}</span>
             {c.views > 1 && <span>{c.views} camera views</span>}
-            {wide && <span className="hint-drag">Drag the dividers to resize</span>}
           </p>
         </div>
       </header>
       {error && <p className="error">{error}</p>}
     </>
   );
-
-  if (wide) {
-    const details = (
-      <>
-        {description}
-        {trainingForm}
-        {revealed && (
-          <>
-            {c.attempt && <FeedbackCard c={c} />}
-            <DecisionReport c={c} />
-            {usage}
-          </>
-        )}
-        {!revealed && !trainingForm && !description && <p className="muted center small details-empty">The analysis appears here when it's ready.</p>}
-      </>
-    );
-    return (
-      <div className="page case-ws">
-        {header}
-        <Workspace clip={clip} side={side} details={details} graph={graph} />
-      </div>
-    );
-  }
 
   return (
     <div className="page">
