@@ -95,7 +95,9 @@ npm run build
 ```
 
 These tests cover both upload modes, appending and removing views, drag-and-drop, configured
-limits, failed upload retries, duplicate-submit protection, and preview URL cleanup.
+limits, failed upload retries, duplicate-submit protection, and preview URL cleanup. They also
+check the reasoning-graph layout: nodes and column captions never overlap, edges flow left to right,
+and selecting a node highlights only its own chain of reasoning.
 
 ## Uploading multiple camera views
 
