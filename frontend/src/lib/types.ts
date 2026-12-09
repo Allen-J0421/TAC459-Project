@@ -148,6 +148,8 @@ export interface Usage {
 }
 
 export interface CaseView {
+  sample_id?: string;
+  sample_title?: string;
   id: string;
   mode: "review" | "training";
   source: "upload" | "mvfoul";
@@ -170,6 +172,21 @@ export interface CaseView {
   usage?: Usage[];
   expert_label?: { severity: Severity; action_type: ActionType } | null;
   attempt?: Attempt;
+}
+
+export interface SampleCase {
+  id: string;
+  title: string;
+  description: string;
+  views: number;
+  available: boolean;
+  unavailable_reason: string | null;
+}
+
+export interface SampleCatalog {
+  samples: SampleCase[];
+  source: string;
+  citation: string;
 }
 
 export interface Stats {

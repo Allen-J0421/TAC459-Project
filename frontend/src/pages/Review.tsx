@@ -1,5 +1,5 @@
 import { BookOpen, Brain, ScanEye, UserCheck, Video } from "lucide-react";
-import UploadBox from "../components/UploadBox";
+import IncidentInput from "../components/IncidentInput";
 import { PageHeader } from "../components/ui";
 import { useProfile } from "../lib/profile";
 
@@ -21,7 +21,7 @@ export default function Review() {
         sub="Upload one or more views of the same incident. RefAI combines the angles, applies the Laws of the Game and gives a recommendation. You make the final call."
       />
       <div className="two-col">
-        <UploadBox mode="review" profileId={profile?.id} cta="Analyze with RefAI" />
+        <IncidentInput mode="review" profileId={profile?.id} cta="Analyze with RefAI" />
         <aside className="card how" aria-label="How RefAI works">
           <h2>How RefAI works</h2>
           <ol className="timeline">

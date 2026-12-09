@@ -18,6 +18,7 @@ frontend/dist/
 data/mvfoul/*
 !data/mvfoul/README.md
 data/uploads/
+data/sample-library/
 data/*.db
 data/*.db-*
 

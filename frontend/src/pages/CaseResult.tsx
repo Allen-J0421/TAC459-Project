@@ -69,10 +69,23 @@ export default function CaseResult() {
 
   const act = async (action: "accept" | "more_review" | "reject") => {
     try {
-      const r = await api.setAction(c.id, action);
+      const r = await api.setAction(c.id, action, profile?.id);
       setC({ ...c, referee_action: r.referee_action as CaseView["referee_action"] });
     } catch (e) {
       setError((e as Error).message);
+    }
+  };
+
+  const retry = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      await api.retry(c.id, profile?.id);
+      load();
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
     }
   };
 
@@ -123,8 +136,8 @@ export default function CaseResult() {
       {c.status === "error" && (
         <div className="error-box">
           <p>{c.error}</p>
-          <button className="btn small" onClick={async () => { await api.retry(c.id); load(); }}>
-            <RotateCcw size={14} aria-hidden /> Retry
+          <button className="btn small" disabled={busy} onClick={() => void retry()}>
+            <RotateCcw size={14} aria-hidden /> {busy ? "Retrying…" : "Retry"}
           </button>
         </div>
       )}
@@ -168,7 +181,7 @@ export default function CaseResult() {
       <Link to={training ? "/training" : "/history"} className="back"><ChevronLeft size={16} aria-hidden />{training ? "Training" : "Case history"}</Link>
       <header className="page-head compact">
         <div>
-          <h1>{training ? "Training clip" : "Incident review"}</h1>
+          <h1>{c.sample_title || (training ? "Training clip" : "Incident review")}</h1>
           <p className="meta">
             <span className={`badge ${training ? "violet" : "blue"}`}>{training ? "Training" : "Review"}</span>
             <span>{fmtWhen(c.created_at)}</span>

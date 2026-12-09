@@ -70,6 +70,9 @@ export default function App() {
         ? { tone: "bad", text: "No API key" }
         : { tone: "ok", text: health.model };
 
+  // Presenters can share the classroom entry point without first signing in.
+  if (pathname.replace(/\/+$/, "") === "/share") return <Share />;
+
   if (!profile || ["/welcome", "/signup", "/login"].includes(pathname)) {
     return <Routes>
       <Route path="/signup" element={<AccountAccess key="signup" mode="signup" />} />

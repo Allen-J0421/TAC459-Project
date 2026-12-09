@@ -75,7 +75,7 @@ export default function History() {
                       <Status c={c} />
                       {c.decision && <span className="muted small">{c.decision.action_type}</span>}
                     </span>
-                    <small>{c.description ? c.description : c.source === "mvfoul" ? "MV-Foul library clip" : "No description"}</small>
+                    <small>{c.sample_title ? `${c.sample_title} · Sample library` : c.description ? c.description : c.source === "mvfoul" ? "MV-Foul library clip" : "No description"}</small>
                   </span>
                   <span className="li-side">
                     {act && <span className={`badge ${act.cls}`}><act.Icon size={12} aria-hidden /> {act.label}</span>}

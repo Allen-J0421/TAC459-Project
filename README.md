@@ -162,6 +162,74 @@ validation before analysis is queued; failed saves remove the submission's parti
 No database migration is needed. Existing cases and retries keep all their saved views, even if
 the upload limit is later lowered.
 
+## Shared sample case library
+
+In **Review Incident** or **Training**, select **Choose a sample case**, choose one of the five
+neutral incident titles, preview its angles, then explicitly start. Previewing makes no model call.
+The start button creates a new case belonging to the current account or guest. All its views enter
+the existing combined analysis. Training still hides the decision, report, graph and feedback until
+that user submits an answer. The result player switches views; History identifies sample cases.
+**Upload your videos** remains available and is still the default.
+
+Templates are read-only metadata in `backend/app/sample_manifest.json`. Personal cases share the
+immutable video files, but have independent status, referee actions, attempts, feedback and statistics.
+Per-profile request UUIDs make network retries and repeated clicks idempotent. Ownership checks use
+the existing prototype's client-supplied profile-ID mechanism; this is not hardened session-based
+authorization. No new login system is introduced.
+
+### Prepare the videos
+
+The installer accepts only the **14 publicly available VARS interface demo clips**, from five actions
+(3/3/3/2/3 views, 5,811,464 bytes total), pinned to official source revision
+`502fb44a76c254e332394f095d54abc830131a44`. Every file has a size and SHA-256 in the manifest.
+It does not fetch the gated full MV-Foul dataset, use a dataset password, or copy annotations.
+
+From an activated backend environment:
+
+```bash
+cd backend
+# Clean environment: fetch the pinned official public demos.
+python -m app.sample_assets
+# Alternatively import the already downloaded public demo folder:
+python -m app.sample_assets --source "$HOME/Desktop/SoccerNet-MVFoul-Samples"
+# A custom asset location requires the same SAMPLES_DIR when starting the server:
+SAMPLES_DIR=/path/to/sample-assets python -m app.sample_assets
+```
+
+The default local destination is `data/sample-library` (git-ignored). Repeating installation verifies
+and skips valid files, repairs missing files, and rejects mismatched checksums before replacing a
+file. Templates are not inserted into SQLite, so installation/restart cannot duplicate them or reset
+personal records. Missing/damaged files and cases over `MAX_VIEWS` appear unavailable with a reason;
+they cannot start an analysis and no view is silently removed.
+
+`action_4` actually contains `clip_0`, `clip_1`, **`clip_3`**; the manifest preserves that order.
+The accompanying annotations refer to a missing `clip_2`, and their severity/category mapping has not
+been verified for expert scoring. Consequently **expert scoring is disabled** for these samples
+(`expert_label` remains null). Training comparisons are against RefAI, never presented as an expert
+ground truth. `annotations.json` is neither installed nor publicly served. Neutral catalog metadata
+contains no verdicts or expert labels.
+
+Source: [official public interface sample directory](https://github.com/SoccerNet/sn-mvfoul/tree/502fb44a76c254e332394f095d54abc830131a44/VARS%20interface/dataset).
+Citation: Held et al., *VARS: Video Assistant Referee System for Automated Soccer Decision Making
+from Multiple Views*, CVPR 2023. The upstream full MV-Foul dataset requires its NDA/download process;
+this feature uses only the already-public interface demos. Public availability is not a grant of
+additional redistribution rights; retain the source credit and follow upstream dataset terms for
+any additional material. Videos, annotations and dataset credentials stay out of Git.
+
+Sample API:
+
+- `GET /api/samples`: neutral catalog, view counts, availability and source credit; no AI call.
+- `GET /api/samples/{sample_id}/video/{view}`: public preview, zero-based manifest index, supports Range.
+- `POST /api/samples/{sample_id}/cases`: JSON `profile_id`, `mode` (`review` or `training`), `request_id` (UUID).
+  Returns the personal case ID. Reusing the same per-profile UUID returns the same case; changing
+  sample/mode with that UUID returns 409. Unknown IDs, invalid profiles, bad modes and unavailable
+  assets have explicit errors.
+- Sample case detail/video/action/retry requests require the owning `profile_id` query parameter;
+  training attempts use the existing body field. Legacy uploaded case clients remain compatible.
+
+The additive startup migration adds nullable sample/request fields and a unique request index to
+existing databases. It preserves profiles, uploaded cases, attempts and video paths.
+
 ## Environment variables
 
 | Name | Default | Purpose |
@@ -174,6 +242,7 @@ the upload limit is later lowered.
 | `MAX_UPLOAD_MB` | `50` | Per-video size limit in MiB |
 | `MAX_TOTAL_UPLOAD_MB` | `100` | Combined video payload size limit per submission in MiB (excludes multipart overhead) |
 | `DATA_DIR` | `./data` | SQLite DB + uploads (Railway volume) |
+| `SAMPLES_DIR` | `<repo>/data/sample-library` locally; `/app/sample-assets` in Docker | Read-only public sample videos, separate from personal data |
 | `SOCCERNET_PASSWORD` | — | MV-Foul download (see `data/mvfoul/README.md`) |
 | `LANGSMITH_TRACING` | `false` | `true` = send traces to LangSmith (needs `LANGSMITH_API_KEY`) |
 | `LANGSMITH_API_KEY` | — | LangSmith API key |
@@ -197,11 +266,71 @@ works in mock mode too, and is disabled in the test suite (see `backend/app/trac
 4. Variables: `GEMINI_API_KEY`, optionally `GEMINI_MODEL`, `RULE_IDS`, and the `LANGSMITH_*` trio for tracing.
 5. Settings → Networking → Generate Domain. Open `https://<domain>/share` and project the QR code.
 
+The existing Docker build installs and checksum-verifies all 14 pinned public samples into
+**`/app/sample-assets`**. No manual video upload or post-deploy seed command is needed for this image.
+The image build requires outbound access to `raw.githubusercontent.com` and deliberately fails on
+missing/mismatched assets. Keep the personal-data Volume at **`/app/data`**; mounting a Volume over
+the sample directory would hide the packaged videos. If overriding `SAMPLES_DIR`, prepare that
+location with the installer before release and ensure it persists at the same path across restarts.
+
+`/share` is public even before login. Its QR contains only the current origin (the deployed HTTPS
+home page), with no profile IDs, tokens or personal cases. Visitors then use the normal welcome,
+sign-in or guest flow. A clickable URL and copy button remain available; localhost shows a warning.
+There is no separate mobile app or mobile deployment: the same site adapts to a phone browser.
+
 For multi-view uploads, an existing Railway variable `MAX_VIEWS=2` continues to enforce a two-view
 limit. Set it to `4` during your next deployment if you want four views; changing the code default
 does not override an explicitly configured variable. Optionally set `MAX_TOTAL_UPLOAD_MB` to adjust
 the combined payload limit. All three upload limits must be positive integers. This feature does
 not change your production environment variables automatically.
+
+### Release and classroom acceptance
+
+This PR does not merge itself, change Railway variables, or deploy production. The currently running
+Railway site can differ from repository `main`; read-only inspection at implementation time showed
+an older upload UI/API without the latest account and multi-view limit fields. Local PR validation
+does not establish that production already contains this change.
+
+After team review and merge, use the normal Railway build/deploy process and check its logs for
+`14 installed` (or verified existing clips). Preserve the `/app/data` Volume and existing Gemini and
+tracing settings. Set `MAX_VIEWS` to at least `3` to enable all five samples (`4` is the default);
+an explicit old value of `2` enables only the two-view sample. Check `/api/samples` reports all five
+available and that `/share` displays the actual public HTTPS origin. No dataset access code is needed.
+
+On a real iPhone/Safari and Android/Chrome, use the camera to scan the projected QR, then:
+
+1. Enter through welcome → sign in/register or guest, without a presenter profile being carried over.
+2. Choose a sample in Review, play/scrub every view, start, and inspect the combined report/graph.
+3. In Training choose a sample, confirm the answer is hidden, submit a ruling/rationale and see feedback.
+4. Verify personal history, upload a single video and multiple views, and check keyboard/navigation
+   do not obscure controls. Repeat from a second account to confirm an independent fresh attempt.
+
+Real-device scanning/playback and one intentionally authorized real Gemini run remain release
+acceptance checks. Mock responses demonstrate the workflow, not model accuracy.
+
+### Validation for this change
+
+Current checks: **56 backend tests, 27 frontend tests, TypeScript and production build**. There is
+no lint script configured in this repository. Baseline: 46 backend tests, 18 frontend tests and the production build passed on the latest main at
+implementation start (`c4c64a4`). Updated automated coverage includes sample installation/checksums,
+concurrent idempotency, two-user isolation, legacy migration/restart, all-view fake-model perception,
+failure/retry, hidden training data, catalog errors and actual QR decoding. Tests never call Gemini.
+
+Local verification used Python 3.14.2, Node 22.17.1, and the Codex in-app browser with the built app,
+FastAPI, a separate SQLite database and mock Gemini. The public QR, selected library, Review report/graph and Training feedback had no whole-page
+horizontal overflow at **360, 390, 430, 768 and 1440px**. Registration, account return, guest entry,
+profile save, independent histories, sample preview/view switching, Review, Training and the existing
+add/remove/upload flow were exercised. The browser-rendered QR screenshot was decoded to the exact
+local origin; the QR unit test separately decodes the production HTTPS URL with the same options.
+
+A clean directory fetched and verified all 14 official files; repeat import skipped all 14. Actual
+server restart verification preserved the same isolated database and asset directory; every real video
+also passed a Range request after restart. A missing-key error was shown in the mobile UI, then the
+same case successfully retried after restoring mock mode. This is local
+browser/viewport evidence, not real iOS/Android device evidence. No separate WebKit environment was
+available. The Docker daemon was unavailable, so a full container build was not run; its asset
+installer and production frontend build were validated separately. Existing npm audit findings and
+the Vite chunk-size warning are baseline issues, outside this feature.
 
 ## Known limitations
 

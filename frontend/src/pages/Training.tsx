@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { ChevronRight, Film, Lightbulb, Target, TrendingUp } from "lucide-react";
-import UploadBox from "../components/UploadBox";
+import IncidentInput from "../components/IncidentInput";
 import { EmptyState, PageHeader } from "../components/ui";
 import { api } from "../lib/api";
 import { fmtWhen, useProfile } from "../lib/profile";
@@ -60,7 +60,7 @@ export default function Training() {
         <section>
           <h2 className="section-title"><Target size={18} aria-hidden /> New training incident</h2>
           <p className="muted small">Upload views of the same play. RefAI analyses them together and keeps its decision hidden until you answer.</p>
-          <UploadBox mode="training" profileId={profile.id} cta="Start training on this incident" showDescription={false} />
+          <IncidentInput mode="training" profileId={profile.id} cta="Start training on this incident" showDescription={false} />
         </section>
         <section>
           <h2 className="section-title"><TrendingUp size={18} aria-hidden /> Your clips</h2>
@@ -75,7 +75,7 @@ export default function Training() {
                     <Link to={`/case/${c.id}`} className="list-item">
                       <span className="li-ico"><Film size={16} aria-hidden /></span>
                       <span className="li-main">
-                        <strong>{c.source === "mvfoul" ? "MV-Foul library clip" : "Uploaded clip"}</strong>
+                        <strong>{c.sample_title || (c.source === "mvfoul" ? "MV-Foul library clip" : "Uploaded clip")}</strong>
                         <small>{fmtWhen(c.created_at)}</small>
                       </span>
                       <span className={`badge ${state[0]}`}>{state[1]}</span>

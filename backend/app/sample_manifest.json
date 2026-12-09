@@ -1,0 +1,112 @@
+{
+  "source": "https://github.com/SoccerNet/sn-mvfoul/tree/502fb44a76c254e332394f095d54abc830131a44/VARS%20interface/dataset",
+  "revision": "502fb44a76c254e332394f095d54abc830131a44",
+  "citation": "Held et al., VARS: Video Assistant Referee System for Automated Soccer Decision Making from Multiple Views, CVPR 2023.",
+  "cases": [
+    {
+      "id": "action_0",
+      "title": "Sample incident 01",
+      "description": "Watch 3 camera views of the same play, then make your call.",
+      "clips": [
+        {
+          "path": "action_0/clip_0.mp4",
+          "bytes": 294162,
+          "sha256": "98dc65c585953bebffdb1694eb67ef6f3a09379aa66a339d08cf8d882d855cd5"
+        },
+        {
+          "path": "action_0/clip_1.mp4",
+          "bytes": 602875,
+          "sha256": "c8beb711f102f42f1dfb1bff9119215c49ec5d56a83cc3feb16e3f85253d042a"
+        },
+        {
+          "path": "action_0/clip_2.mp4",
+          "bytes": 582199,
+          "sha256": "1f33c65c85c29e8129e7e625abf1b1063fe2f3d8c5cd15fe5abb812115db72af"
+        }
+      ]
+    },
+    {
+      "id": "action_1",
+      "title": "Sample incident 02",
+      "description": "Watch 3 camera views of the same play, then make your call.",
+      "clips": [
+        {
+          "path": "action_1/clip_0.mp4",
+          "bytes": 292014,
+          "sha256": "292b8b39547208e1242d28053b32d204f6c05e13738adafe6170568a4c005bf3"
+        },
+        {
+          "path": "action_1/clip_1.mp4",
+          "bytes": 472795,
+          "sha256": "3105b1ae61c87c59990be187a0f3c379596471b011a4f2a9f1a569731f2b4afa"
+        },
+        {
+          "path": "action_1/clip_2.mp4",
+          "bytes": 636587,
+          "sha256": "964c83b1ba01b855081e63b216c73a7a7a41f4c094ce9947c6f19331dce5f9fa"
+        }
+      ]
+    },
+    {
+      "id": "action_2",
+      "title": "Sample incident 03",
+      "description": "Watch 3 camera views of the same play, then make your call.",
+      "clips": [
+        {
+          "path": "action_2/clip_0.mp4",
+          "bytes": 230983,
+          "sha256": "e305c02efa97e969c1fdaca86014ba54121c9eed01e6cc1bcd18d37b7ee3855d"
+        },
+        {
+          "path": "action_2/clip_1.mp4",
+          "bytes": 491702,
+          "sha256": "bb9188e4875b3704276d1eee4e257fdbe3e6fac4c0107a0698168fe9fbae6033"
+        },
+        {
+          "path": "action_2/clip_2.mp4",
+          "bytes": 416400,
+          "sha256": "239cec3499ba42f49fd7e4d68e05ff4e31268c634ab3cb537a0c8b06e13884a0"
+        }
+      ]
+    },
+    {
+      "id": "action_3",
+      "title": "Sample incident 04",
+      "description": "Watch 2 camera views of the same play, then make your call.",
+      "clips": [
+        {
+          "path": "action_3/clip_0.mp4",
+          "bytes": 269362,
+          "sha256": "e8f32c6aa2f0b8a6e9f5b77cb4563118d06f86e889d73862b06c2254c37526d0"
+        },
+        {
+          "path": "action_3/clip_1.mp4",
+          "bytes": 446594,
+          "sha256": "782fda45c28b3deae0a8285843a3f2295b45b202badd96a20db0dd765c407cbe"
+        }
+      ]
+    },
+    {
+      "id": "action_4",
+      "title": "Sample incident 05",
+      "description": "Watch 3 camera views of the same play, then make your call.",
+      "clips": [
+        {
+          "path": "action_4/clip_0.mp4",
+          "bytes": 224852,
+          "sha256": "5d5d55ad9cd2ebb779df296417b6f7aad3bb889746e3996441df9dc6a9a7a2d7"
+        },
+        {
+          "path": "action_4/clip_1.mp4",
+          "bytes": 334551,
+          "sha256": "20775e1b8db57a22e22a2ed377929a71dde7263fc8228418520bf0b6d1b1aba7"
+        },
+        {
+          "path": "action_4/clip_3.mp4",
+          "bytes": 516388,
+          "sha256": "a0fb4460c6b9307b50c10da955e89f2902bbf314ad53d7129ef871ca3c40ec4d"
+        }
+      ]
+    }
+  ]
+}
