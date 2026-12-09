@@ -13,6 +13,7 @@ from datetime import datetime, timezone
 from typing import Any, Iterator
 
 from .config import settings
+from .passwords import hash_password, verify_password
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS profiles (
@@ -80,12 +81,24 @@ def init_db() -> None:
     with connect() as conn:
         conn.execute("PRAGMA journal_mode=WAL")
         conn.executescript(SCHEMA)
+        # Add account details to existing prototype databases without losing profiles or cases.
+        columns = {row["name"] for row in conn.execute("PRAGMA table_info(profiles)")}
+        for name in ("email", "soccer_level", "use_case", "role", "team", "bio", "password_hash"):
+            if name not in columns:
+                conn.execute(f"ALTER TABLE profiles ADD COLUMN {name} TEXT NOT NULL DEFAULT ''")
+        if "is_guest" not in columns:
+            conn.execute("ALTER TABLE profiles ADD COLUMN is_guest INTEGER NOT NULL DEFAULT 0")
+        conn.execute("CREATE UNIQUE INDEX IF NOT EXISTS profiles_email ON profiles(email) WHERE email != ''")
 
 
 def _row(row: sqlite3.Row | None) -> dict[str, Any] | None:
     if row is None:
         return None
     out = dict(row)
+    if "is_guest" in out:
+        out["is_guest"] = bool(out["is_guest"])
+    if "password_hash" in out:
+        out["has_password"] = bool(out.pop("password_hash"))
     for key in JSON_COLUMNS & out.keys():
         if out[key] is not None:
             out[key] = json.loads(out[key])
@@ -100,16 +113,45 @@ def _dump(value: Any) -> Any:
 
 # ---------- profiles ----------
 
-def create_profile(name: str) -> dict:
+def create_profile(name: str, email: str = "", soccer_level: str = "", use_case: str = "",
+                   role: str = "", team: str = "", bio: str = "", password: str = "", *, is_guest: bool = False) -> dict:
     pid = new_id()
     with connect() as conn:
-        conn.execute("INSERT INTO profiles (id, name, created_at) VALUES (?, ?, ?)", (pid, name, now()))
+        conn.execute(
+            """INSERT INTO profiles (id, name, created_at, email, soccer_level, use_case, role, team, bio, is_guest, password_hash)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+            (pid, name, now(), email, soccer_level, use_case, role, team, bio, is_guest,
+             hash_password(password) if password else ""),
+        )
     return get_profile(pid)  # type: ignore[return-value]
 
 
 def get_profile(pid: str) -> dict | None:
     with connect() as conn:
         return _row(conn.execute("SELECT * FROM profiles WHERE id = ?", (pid,)).fetchone())
+
+
+def get_profile_by_email(email: str) -> dict | None:
+    with connect() as conn:
+        return _row(conn.execute("SELECT * FROM profiles WHERE email = ? AND is_guest = 0", (email,)).fetchone())
+
+
+def check_profile_password(pid: str, password: str) -> bool:
+    with connect() as conn:
+        row = conn.execute("SELECT password_hash FROM profiles WHERE id = ?", (pid,)).fetchone()
+    return row is not None and verify_password(password, row["password_hash"])
+
+
+def update_profile(pid: str, name: str, email: str = "", soccer_level: str = "", use_case: str = "",
+                   role: str = "", team: str = "", bio: str = "", password: str = "") -> dict:
+    with connect() as conn:
+        conn.execute(
+            "UPDATE profiles SET name=?, email=?, soccer_level=?, use_case=?, role=?, team=?, bio=? WHERE id=?",
+            (name, email, soccer_level, use_case, role, team, bio, pid),
+        )
+        if password:
+            conn.execute("UPDATE profiles SET password_hash = ? WHERE id = ?", (hash_password(password), pid))
+    return get_profile(pid)  # type: ignore[return-value]
 
 
 # ---------- cases ----------
@@ -148,8 +190,7 @@ def list_cases(mode: str | None = None, profile_id: str | None = None, limit: in
         sql += " AND mode = ?"
         args.append(mode)
     if profile_id:
-        # a trainee sees their own training cases, library clips, and the shared review cases
-        sql += " AND (profile_id = ? OR source = 'mvfoul' OR mode = 'review')"
+        sql += " AND profile_id = ?"
         args.append(profile_id)
     sql += " ORDER BY created_at DESC LIMIT ?"
     args.append(limit)

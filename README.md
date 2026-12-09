@@ -99,6 +99,39 @@ limits, failed upload retries, duplicate-submit protection, and preview URL clea
 check the reasoning-graph layout: nodes and column captions never overlap, edges flow left to right,
 and selecting a node highlights only its own chain of reasoning.
 
+## Welcome, accounts and profiles
+
+New visitors start on a landing page with **Get started**, **Sign in**, and **Explore as a guest**.
+Creating an account collects a name, email, password, soccer level, and primary use for RefAI. Returning users
+sign in with their email and password. Passwords are stored as salted hashes in SQLite and are not
+included in profile responses or browser storage. There is no email verification or password recovery flow.
+The active profile is remembered on this device through `frontend/src/lib/profile.ts`.
+
+The profile link at the bottom-left, below the lighting controls, opens **Your profile**. Users can edit their account
+details, set a new password, and optionally add their role, team / organization, and a short bio. Leave
+the new password field blank to keep the current password. On phones, the same card
+is in the top bar. Sign out from this profile page to switch accounts.
+
+Both review and training uploads are associated with the active profile. **Case History** lists only
+that profile's cases. Existing cases keep their original ownership; older unassigned review cases
+are not automatically assigned to a new account. Existing name-only or email-only profiles can add
+an email and password from their saved profile on the original device before signing out.
+
+Guest mode creates a separate guest profile and supports both review and training. Signup and login
+mention limited guest access, but no guest usage limits are enforced. Creating an account from guest
+mode starts a new account with its own history.
+
+SQLite adds the new profile fields automatically on startup, preserving existing profiles, cases,
+and attempts. Deploy the frontend and backend together using the existing Dockerfile.
+
+Account API additions:
+
+- `POST /api/profiles`: create a profile with `name`, `email`, `password`, `soccer_level`, and `use_case` (plus optional `role`, `team`, `bio`). Legacy name-only requests still work.
+- `POST /api/profiles/login`: sign in with `email` and `password`.
+- `POST /api/profiles/guest`: create a guest profile.
+- `PUT /api/profiles/{id}`: save the editable profile fields, optionally including a new `password`.
+- `GET /api/cases?profile_id={id}`: list cases belonging to that profile.
+
 ## Uploading multiple camera views
 
 Both **Review Incident** and **Training** accept one or more videos of the **same event**. Select
@@ -178,7 +211,7 @@ not change your production environment variables automatically.
   L12.4 (Disciplinary action) is long, so card decisions all cite that one section. If `rules/laws/` is
   empty, analyses run **ungrounded** (UI banner; citations marked unverified).
 - No clip-duration check on upload (keep clips ≤ 30 s); size limit only.
-- Profiles are name-only (no authentication); SQLite is single-instance — fine for a prototype.
+- Sign-in uses email and password with no email verification or recovery flow; SQLite is single-instance — fine for a prototype.
 - MV-Foul clips, labels and the password never go in the public repo. Before serving MV-Foul clips
   publicly, check the NDA. Citation: Held et al., *VARS: Video Assistant Referee System for Automated
   Soccer Decision Making from Multiple Views*, CVPR 2023.

@@ -28,3 +28,4 @@ rules/source/*.pdf
 
 # build cache
 *.tsbuildinfo
+.tmp/

@@ -146,12 +146,15 @@ def test_pipeline_error_is_reported(monkeypatch):
     assert case["status"] == "error" and "GEMINI_API_KEY" in case["error"]
 
 
-def test_history_with_profile_still_lists_review_cases():
+def test_history_only_lists_cases_associated_with_the_profile():
     with client() as c:
         pid = make_profile(c)
         other = make_profile(c, "Alex")
-        review = make_case(c, "review")
+        review = make_case(c, "review", pid)
+        unowned = make_case(c, "review")
+        other_review = make_case(c, "review", other)
         mine = make_case(c, "training", pid)
         theirs = make_case(c, "training", other)
         ids = [x["id"] for x in c.get("/api/cases", params={"profile_id": pid}).json()]
-    assert review in ids and mine in ids and theirs not in ids
+    assert set(ids) == {review, mine}
+    assert unowned not in ids and other_review not in ids and theirs not in ids

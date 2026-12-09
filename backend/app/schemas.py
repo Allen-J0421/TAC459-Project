@@ -144,6 +144,18 @@ class FeedbackOut(BaseModel):
 
 class ProfileIn(BaseModel):
     name: str = Field(min_length=1, max_length=40)
+    email: str = Field(default="", max_length=254)
+    soccer_level: str = Field(default="", max_length=80)
+    use_case: str = Field(default="", max_length=120)
+    role: str = Field(default="", max_length=80)
+    team: str = Field(default="", max_length=120)
+    bio: str = Field(default="", max_length=1000)
+    password: str = Field(default="", max_length=256)
+
+
+class ProfileLoginIn(BaseModel):
+    email: str = Field(min_length=1, max_length=254)
+    password: str = Field(min_length=1, max_length=256)
 
 
 class ActionIn(BaseModel):

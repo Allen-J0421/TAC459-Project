@@ -40,8 +40,18 @@ export interface Health {
 export interface Profile {
   id: string;
   name: string;
+  email: string;
+  soccer_level: string;
+  use_case: string;
+  role: string;
+  team: string;
+  bio: string;
+  is_guest: boolean;
+  has_password: boolean;
   created_at: string;
 }
+
+export type ProfileDetails = Pick<Profile, "name" | "email" | "soccer_level" | "use_case" | "role" | "team" | "bio">;
 
 export interface Observation {
   id: string;

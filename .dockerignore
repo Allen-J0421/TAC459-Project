@@ -6,5 +6,6 @@
 **/.venv.nosync
 **/__pycache__
 frontend/dist
+.tmp
 data
 rules/source

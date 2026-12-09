@@ -1,4 +1,4 @@
-import type { ActionType, CaseView, Health, LawFull, LawSummary, Profile, Restart, Severity, Stats } from "./types";
+import type { ActionType, CaseView, Health, LawFull, LawSummary, Profile, ProfileDetails, Restart, Severity, Stats } from "./types";
 
 async function req<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(path, init);
@@ -30,7 +30,11 @@ const qs = (params: Record<string, string | null | undefined>) => {
 export const api = {
   health: () => req<Health>("/api/health"),
 
-  createProfile: (name: string) => req<Profile>("/api/profiles", json({ name })),
+  createProfile: (details: ProfileDetails & { password: string }) => req<Profile>("/api/profiles", json(details)),
+  loginProfile: (email: string, password: string) => req<Profile>("/api/profiles/login", json({ email, password })),
+  guestProfile: () => req<Profile>("/api/profiles/guest", { method: "POST" }),
+  updateProfile: (id: string, details: ProfileDetails & { password?: string }) =>
+    req<Profile>(`/api/profiles/${id}`, { ...json(details), method: "PUT" }),
   getProfile: (id: string) => req<Profile>(`/api/profiles/${id}`),
   stats: (id: string) => req<Stats>(`/api/profiles/${id}/stats`),
 
