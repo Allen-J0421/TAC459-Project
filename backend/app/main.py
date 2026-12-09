@@ -17,7 +17,7 @@ from . import db
 from .config import settings
 from .pipeline import runner, training
 from .rules_loader import load_rulebook
-from .schemas import ActionIn, AttemptIn, ProfileIn
+from .schemas import ActionIn, AttemptIn, ProfileIn, ProfileLoginIn
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 log = logging.getLogger("refai")
@@ -90,7 +90,44 @@ def health():
 
 @app.post("/api/profiles")
 def create_profile(body: ProfileIn):
-    return db.create_profile(body.name.strip())
+    details = body.model_dump()
+    details["name"] = body.name.strip()
+    details["email"] = body.email.strip().lower()
+    if details["email"] and db.get_profile_by_email(details["email"]):
+        raise HTTPException(409, "An account with this email already exists. Sign in instead.")
+    if details["email"] and not body.password:
+        raise HTTPException(400, "Choose a password to create your account.")
+    return db.create_profile(**details)
+
+
+@app.post("/api/profiles/login")
+def login_profile(body: ProfileLoginIn):
+    profile = db.get_profile_by_email(body.email.strip().lower())
+    if profile is None:
+        raise HTTPException(404, "No account with this email yet. Create an account to get started.")
+    if not profile["has_password"]:
+        raise HTTPException(409, "This profile needs a password. Set one from Your profile on the device where you created it.")
+    if not db.check_profile_password(profile["id"], body.password):
+        raise HTTPException(401, "Incorrect password. Try again.")
+    return profile
+
+
+@app.post("/api/profiles/guest")
+def create_guest_profile():
+    return db.create_profile("Guest", is_guest=True)
+
+
+@app.put("/api/profiles/{profile_id}")
+def update_profile(profile_id: str, body: ProfileIn):
+    if db.get_profile(profile_id) is None:
+        raise HTTPException(404, "Profile not found")
+    details = body.model_dump()
+    details["name"] = body.name.strip()
+    details["email"] = body.email.strip().lower()
+    existing = db.get_profile_by_email(details["email"]) if details["email"] else None
+    if existing and existing["id"] != profile_id:
+        raise HTTPException(409, "This email belongs to another account.")
+    return db.update_profile(profile_id, **details)
 
 
 @app.get("/api/profiles/{profile_id}")

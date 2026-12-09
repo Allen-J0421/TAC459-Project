@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowRight, ChevronRight, Film, GraduationCap, Lightbulb, LogOut, Target, TrendingUp } from "lucide-react";
+import { ChevronRight, Film, Lightbulb, Target, TrendingUp } from "lucide-react";
 import UploadBox from "../components/UploadBox";
 import { EmptyState, PageHeader } from "../components/ui";
 import { api } from "../lib/api";
@@ -11,9 +11,7 @@ import type { CaseView, Stats } from "../lib/types";
 const pct = (v: number | null) => (v == null ? "–" : `${Math.round(v * 100)}%`);
 
 export default function Training() {
-  const { profile, create, signOut } = useProfile();
-  const [name, setName] = useState("");
-  const [error, setError] = useState<string | null>(null);
+  const { profile } = useProfile();
   const [stats, setStats] = useState<Stats | null>(null);
   const [cases, setCases] = useState<CaseView[]>([]);
   useSuit("tactics");
@@ -24,37 +22,7 @@ export default function Training() {
     api.listCases({ mode: "training", profileId: profile.id }).then(setCases).catch(() => setCases([]));
   }, [profile]);
 
-  if (!profile) {
-    return (
-      <div className="page narrow">
-        <div className="hero-ico"><GraduationCap size={28} aria-hidden /></div>
-        <PageHeader
-          title="Referee training"
-          sub="Watch a clip, make your call and explain it. RefAI hides its own analysis until you submit, then compares your decision with its reasoning and coaches you on what you missed."
-        />
-        <form
-          className="card"
-          onSubmit={async (e) => {
-            e.preventDefault();
-            setError(null);
-            try {
-              await create(name.trim());
-            } catch (err) {
-              setError((err as Error).message);
-            }
-          }}
-        >
-          <div className="field">
-            <label htmlFor="name">Your name</label>
-            <input id="name" value={name} maxLength={40} onChange={(e) => setName(e.target.value)} placeholder="e.g. Jordan" autoComplete="given-name" />
-            <small className="muted">No account needed — saved on this device.</small>
-          </div>
-          {error && <p className="error">{error}</p>}
-          <button className="btn primary full lg" disabled={!name.trim()}>Start training <ArrowRight size={18} aria-hidden /></button>
-        </form>
-      </div>
-    );
-  }
+  if (!profile) return null;
 
   const KPIS = stats && stats.attempts > 0 ? [
     { label: "Clips judged", value: String(stats.attempts) },
@@ -69,13 +37,6 @@ export default function Training() {
         eyebrow="Training"
         title={`Welcome back, ${profile.name}`}
         sub="Judge clips blind, then see how your call and reasoning compare with RefAI."
-        actions={
-          <div className="profile-chip">
-            <span className="avatar" aria-hidden>{profile.name.slice(0, 1).toUpperCase()}</span>
-            <span>{profile.name}</span>
-            <button className="icon-btn" onClick={signOut} aria-label="Switch trainee" title="Switch trainee"><LogOut size={15} /></button>
-          </div>
-        }
       />
 
       {KPIS && (

@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
-import { NavLink, Route, Routes } from "react-router-dom";
-import { BookOpen, CircleAlert, GraduationCap, History as HistoryIcon, Info, Moon, QrCode, ScanEye, Sun, SunMoon, TriangleAlert } from "lucide-react";
+import { Link, NavLink, Route, Routes, useLocation } from "react-router-dom";
+import { BookOpen, ChevronRight, CircleAlert, GraduationCap, History as HistoryIcon, Info, Moon, QrCode, ScanEye, Sun, SunMoon, TriangleAlert, UserRound } from "lucide-react";
+import Brand from "./components/Brand";
 import { api } from "./lib/api";
+import { useProfile } from "./lib/profile";
 import { fmtLATime, useTheme, type ThemePref } from "./lib/theme";
 import type { Health } from "./lib/types";
 import CaseResult from "./pages/CaseResult";
@@ -10,6 +12,9 @@ import Review from "./pages/Review";
 import Rules from "./pages/Rules";
 import Share from "./pages/Share";
 import Training from "./pages/Training";
+import Welcome from "./pages/Welcome";
+import AccountAccess from "./pages/AccountAccess";
+import ProfilePage from "./pages/Profile";
 
 const NAV = [
   { to: "/", label: "Review", long: "Review Incident", Icon: ScanEye },
@@ -18,16 +23,6 @@ const NAV = [
   { to: "/rules", label: "Rules", long: "Rules Library", Icon: BookOpen },
   { to: "/share", label: "Share", long: "Share (QR)", Icon: QrCode },
 ];
-
-function Logo() {
-  return (
-    <svg width="34" height="34" viewBox="0 0 32 32" aria-hidden>
-      <rect width="32" height="32" rx="9" style={{ fill: "var(--primary)" }} />
-      <path d="M9 21c3-1 6-4 8-9l6 2c-2 5-6 9-12 10z" style={{ fill: "var(--on-primary)" }} />
-      <circle cx="22" cy="9" r="3" style={{ fill: "var(--on-primary)" }} />
-    </svg>
-  );
-}
 
 const THEME_OPTIONS: { key: ThemePref; label: string; Icon: typeof Sun }[] = [
   { key: "auto", label: "Auto", Icon: SunMoon },
@@ -58,10 +53,14 @@ function ThemeSwitch() {
 }
 
 export default function App() {
+  const { profile, refreshProfile } = useProfile();
+  const { pathname } = useLocation();
   const [health, setHealth] = useState<Health | null>(null);
   useEffect(() => {
     api.health().then(setHealth).catch(() => setHealth(null));
+    void refreshProfile().catch(() => undefined);
   }, []);
+  useEffect(() => { window.scrollTo(0, 0); }, [pathname]);
 
   const status = !health
     ? { tone: "gray", text: "Connecting…" }
@@ -71,16 +70,20 @@ export default function App() {
         ? { tone: "bad", text: "No API key" }
         : { tone: "ok", text: health.model };
 
+  if (!profile || ["/welcome", "/signup", "/login"].includes(pathname)) {
+    return <Routes>
+      <Route path="/signup" element={<AccountAccess key="signup" mode="signup" />} />
+      <Route path="/login" element={<AccountAccess key="login" mode="login" />} />
+      <Route path="*" element={<Welcome />} />
+    </Routes>;
+  }
+
+  const profileCard = <><span className="avatar" aria-hidden>{profile.is_guest ? <UserRound size={17} /> : profile.name.slice(0, 1).toUpperCase()}</span><span className="account-card-copy"><strong>{profile.name}</strong><small>{profile.is_guest ? "Guest · View options" : "View & edit profile"}</small></span><ChevronRight size={15} aria-hidden /></>;
+
   return (
     <div className="shell">
       <nav className="side" aria-label="Main">
-        <div className="brand">
-          <Logo />
-          <span>
-            <strong>RefAI</strong>
-            <small>AI Referee Assistant</small>
-          </span>
-        </div>
+        <Brand to="/welcome" />
         <div className="side-label">Workspace</div>
         {NAV.map(({ to, label, long, Icon }) => (
           <NavLink key={to} to={to} end={to === "/"} className={({ isActive }) => (isActive ? "on" : "")}>
@@ -100,9 +103,11 @@ export default function App() {
               {health.rules_grounded ? `Laws ${health.laws.map((l) => l.slice(1)).join(", ")} loaded` : "No Laws loaded"}
             </small>
           )}
+          <NavLink to="/profile" className="side-profile" aria-label={`Edit profile for ${profile.name}`}>{profileCard}</NavLink>
         </div>
       </nav>
-      <main>
+      <main key={profile.id}>
+        <div className="mobile-account-bar"><Brand to="/welcome" /><Link to="/profile" className="mobile-profile" aria-label={`Edit profile for ${profile.name}`}>{profileCard}</Link></div>
         {health?.mock && (
           <div className="banner warn" role="status">
             <Info size={15} aria-hidden />
@@ -128,6 +133,7 @@ export default function App() {
           <Route path="/rules" element={<Rules />} />
           <Route path="/case/:id" element={<CaseResult />} />
           <Route path="/share" element={<Share />} />
+          <Route path="/profile" element={<ProfilePage />} />
           <Route path="*" element={<div className="page"><h1>Not found</h1></div>} />
         </Routes>
       </main>

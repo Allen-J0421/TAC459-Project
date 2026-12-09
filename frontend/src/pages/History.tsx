@@ -41,8 +41,8 @@ export default function History() {
     <div className="page">
       <PageHeader
         eyebrow="Case history"
-        title="All cases"
-        sub="Every clip analysed on this server, newest first."
+        title="Your case history"
+        sub="Your reviews and training incidents, all in one place."
         actions={
           <div className="seg" role="tablist" aria-label="Filter cases">
             {FILTERS.map((f) => (

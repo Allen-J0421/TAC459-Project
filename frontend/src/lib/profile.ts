@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
 import { api } from "./api";
-import type { Profile } from "./types";
+import type { Profile, ProfileDetails } from "./types";
 
 const KEY = "refai.profile";
 
@@ -22,32 +22,46 @@ function writeStored(p: Profile | null) {
   }
 }
 
-/** Name-only trainee profile, remembered on this device. */
+// One active profile across the sidebar, uploads, history and training.
+let current = readStored();
+const listeners = new Set<() => void>();
+const subscribe = (listener: () => void) => {
+  listeners.add(listener);
+  return () => { listeners.delete(listener); };
+};
+const snapshot = () => current;
+function remember(profile: Profile | null) {
+  current = profile;
+  writeStored(profile);
+  listeners.forEach((listener) => listener());
+  return profile;
+}
+
+async function signUp(details: ProfileDetails & { password: string }) {
+  return remember(await api.createProfile(details));
+}
+async function signIn(email: string, password: string) {
+  return remember(await api.loginProfile(email, password));
+}
+async function continueAsGuest() {
+  return remember(await api.guestProfile());
+}
+async function saveProfile(details: ProfileDetails & { password?: string }) {
+  if (!current) return;
+  return remember(await api.updateProfile(current.id, details));
+}
+async function refreshProfile() {
+  const id = current?.id;
+  if (!id) return;
+  const profile = await api.getProfile(id);
+  if (current?.id === id) remember(profile);
+}
+const signOut = () => { remember(null); };
+
+/** Prototype email/password sign-in; the active profile is remembered on this device. */
 export function useProfile() {
-  const [profile, setProfile] = useState<Profile | null>(readStored);
-
-  useEffect(() => {
-    if (!profile) return;
-    api.getProfile(profile.id).catch(() => {
-      // server DB was reset; forget the stale id
-      writeStored(null);
-      setProfile(null);
-    });
-  }, [profile?.id]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  const create = useCallback(async (name: string) => {
-    const p = await api.createProfile(name);
-    writeStored(p);
-    setProfile(p);
-    return p;
-  }, []);
-
-  const signOut = useCallback(() => {
-    writeStored(null);
-    setProfile(null);
-  }, []);
-
-  return { profile, create, signOut };
+  const profile = useSyncExternalStore(subscribe, snapshot);
+  return { profile, signUp, signIn, continueAsGuest, saveProfile, signOut, refreshProfile };
 }
 
 export const fmtTime = (s: number | null | undefined) => {
