@@ -13,11 +13,11 @@ from fastapi import BackgroundTasks, FastAPI, File, Form, HTTPException, UploadF
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 
-from . import db
+from . import db, samples
 from .config import settings
 from .pipeline import runner, training
 from .rules_loader import load_rulebook
-from .schemas import ActionIn, AttemptIn, ProfileIn, ProfileLoginIn
+from .schemas import ActionIn, AttemptIn, ProfileIn, ProfileLoginIn, SampleCaseIn
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 log = logging.getLogger("refai")
@@ -57,6 +57,9 @@ def present_case(case: dict, profile_id: str | None, *, full: bool = True) -> di
         "incident_timestamp_s": perception.get("incident_timestamp_s"),
         "has_expert_label": case.get("expert_label") is not None,
     }
+    if case.get("sample_id"):
+        template = samples.find(case["sample_id"])
+        out.update(sample_id=case["sample_id"], sample_title=template["title"] if template else "Sample incident")
     if not (revealed and case["status"] == "done"):
         return out
     if not full:
@@ -75,6 +78,13 @@ def _get_case_or_404(case_id: str) -> dict:
     if case is None:
         raise HTTPException(404, "Case not found")
     return case
+
+
+def _check_sample_owner(case: dict, profile_id: str | None) -> None:
+    # Reuse the prototype's profile identity contract; do not expose another
+    # user's sample attempt/results just because the underlying clips are public.
+    if case.get("sample_id") and (not profile_id or profile_id != case["profile_id"]):
+        raise HTTPException(403, "This sample run belongs to another profile")
 
 
 # ---------------------------------------------------------------- health, profiles
@@ -147,6 +157,44 @@ def get_profile_stats(profile_id: str):
 
 # ---------------------------------------------------------------- cases
 
+@app.get("/api/samples")
+def list_samples():
+    return samples.catalog()
+
+
+@app.get("/api/samples/{sample_id}/video/{view}")
+def sample_video(sample_id: str, view: int):
+    sample = samples.find(sample_id)
+    if sample is None:
+        raise HTTPException(404, "Sample not found")
+    if not 0 <= view < len(sample["clips"]):
+        raise HTTPException(404, "No such view")
+    reason = samples.unavailable_reason(sample, enforce_limit=False)
+    if reason:
+        raise HTTPException(503, reason)
+    return FileResponse(samples.paths(sample)[view], media_type="video/mp4")
+
+
+@app.post("/api/samples/{sample_id}/cases", status_code=201)
+def start_sample(sample_id: str, body: SampleCaseIn, background: BackgroundTasks):
+    sample = samples.find(sample_id)
+    if sample is None:
+        raise HTTPException(404, "Sample not found")
+    if db.get_profile(body.profile_id) is None:
+        raise HTTPException(400, "Choose a valid account or guest profile first")
+    reason = samples.unavailable_reason(sample)
+    if reason:
+        raise HTTPException(400 if len(sample["clips"]) > settings.max_views else 503, reason)
+    case, created = db.create_sample_case(
+        sample_id=sample_id, mode=body.mode, profile_id=body.profile_id, request_id=str(body.request_id),
+        description=sample["title"], video_paths=samples.paths(sample),
+    )
+    if case["sample_id"] != sample_id or case["mode"] != body.mode:
+        raise HTTPException(409, "This request was already used for another sample or mode")
+    if created:
+        background.add_task(runner.run_pipeline, case["id"])
+    return {"id": case["id"]}
+
 @app.post("/api/cases", status_code=201)
 def create_case(background: BackgroundTasks, video: list[UploadFile] = File(...), description: str = Form(""),
                 mode: str = Form("review"), profile_id: str | None = Form(None)):
@@ -199,17 +247,21 @@ def create_case(background: BackgroundTasks, video: list[UploadFile] = File(...)
 
 @app.get("/api/cases")
 def list_cases(mode: str | None = None, profile_id: str | None = None):
-    return [present_case(c, profile_id, full=False) for c in db.list_cases(mode=mode, profile_id=profile_id)]
+    return [present_case(c, profile_id, full=False) for c in db.list_cases(mode=mode, profile_id=profile_id)
+            if profile_id or not c.get("sample_id")]
 
 
 @app.get("/api/cases/{case_id}")
 def get_case(case_id: str, profile_id: str | None = None):
-    return present_case(_get_case_or_404(case_id), profile_id)
+    case = _get_case_or_404(case_id)
+    _check_sample_owner(case, profile_id)
+    return present_case(case, profile_id)
 
 
 @app.get("/api/cases/{case_id}/video/{view}")
-def get_video(case_id: str, view: int):
+def get_video(case_id: str, view: int, profile_id: str | None = None):
     case = _get_case_or_404(case_id)
+    _check_sample_owner(case, profile_id)
     if not 0 <= view < len(case["video_paths"]):
         raise HTTPException(404, "No such view")
     path = Path(case["video_paths"][view])
@@ -219,8 +271,9 @@ def get_video(case_id: str, view: int):
 
 
 @app.post("/api/cases/{case_id}/action")
-def set_action(case_id: str, body: ActionIn):
+def set_action(case_id: str, body: ActionIn, profile_id: str | None = None):
     case = _get_case_or_404(case_id)
+    _check_sample_owner(case, profile_id)
     if case["mode"] != "review" or case["status"] != "done":
         raise HTTPException(400, "Only finished review cases take a referee action")
     db.update_case(case_id, referee_action=body.action)
@@ -228,11 +281,11 @@ def set_action(case_id: str, body: ActionIn):
 
 
 @app.post("/api/cases/{case_id}/retry")
-def retry_case(case_id: str, background: BackgroundTasks):
+def retry_case(case_id: str, background: BackgroundTasks, profile_id: str | None = None):
     case = _get_case_or_404(case_id)
-    if case["status"] != "error":
+    _check_sample_owner(case, profile_id)
+    if not db.queue_retry(case_id):
         raise HTTPException(400, "Only failed cases can be retried")
-    db.update_case(case_id, status="queued", stage="queued", error=None)
     background.add_task(runner.run_pipeline, case_id)
     return {"id": case_id}
 
@@ -240,6 +293,7 @@ def retry_case(case_id: str, background: BackgroundTasks):
 @app.post("/api/cases/{case_id}/attempts", status_code=201)
 def submit_attempt(case_id: str, body: AttemptIn):
     case = _get_case_or_404(case_id)
+    _check_sample_owner(case, body.profile_id)
     if case["mode"] != "training":
         raise HTTPException(400, "Attempts are only for training cases")
     if case["status"] != "done":

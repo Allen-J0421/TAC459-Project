@@ -11,11 +11,15 @@ RUN npm run build
 FROM python:3.12-slim
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
-    DATA_DIR=/app/data
+    DATA_DIR=/app/data \
+    SAMPLES_DIR=/app/sample-assets
 WORKDIR /app
 COPY backend/requirements.txt backend/requirements.txt
 RUN pip install --no-cache-dir -r backend/requirements.txt
 COPY backend/app backend/app
+# Only the pinned public interface demos; never the gated full dataset or annotations.
+# Outside /app/data so a Railway Volume cannot hide the packaged videos.
+RUN PYTHONPATH=backend python -m app.sample_assets --dest /app/sample-assets
 COPY rules/laws rules/laws
 COPY --from=web /web/dist frontend/dist
 RUN mkdir -p /app/data

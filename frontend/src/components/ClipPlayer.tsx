@@ -1,5 +1,6 @@
 import { forwardRef, useImperativeHandle, useRef, useState, type ReactNode } from "react";
 import { api } from "../lib/api";
+import { useProfile } from "../lib/profile";
 
 export interface ClipHandle {
   seek: (seconds: number, view?: number | null) => void;
@@ -14,6 +15,7 @@ interface Props {
 
 /** Video with camera-view switcher; parents call ref.seek(t, view) from graph/evidence clicks. */
 const ClipPlayer = forwardRef<ClipHandle, Props>(function ClipPlayer({ caseId, views, overlay }, ref) {
+  const { profile } = useProfile();
   const [view, setView] = useState(0);
   const video = useRef<HTMLVideoElement>(null);
   const pending = useRef<number | null>(null);
@@ -43,7 +45,7 @@ const ClipPlayer = forwardRef<ClipHandle, Props>(function ClipPlayer({ caseId, v
       <video
         ref={video}
         key={view}
-        src={api.videoUrl(caseId, view)}
+        src={api.videoUrl(caseId, view, profile?.id)}
         controls
         playsInline
         preload="metadata"

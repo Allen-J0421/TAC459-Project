@@ -28,6 +28,7 @@ class Settings:
     max_upload_mb: int = field(default_factory=lambda: int(os.getenv("MAX_UPLOAD_MB", "50")))
     max_total_upload_mb: int = field(default_factory=lambda: int(os.getenv("MAX_TOTAL_UPLOAD_MB", "100")))
     data_dir: Path = field(default_factory=lambda: Path(os.getenv("DATA_DIR", str(WORKSPACE / "data"))))
+    samples_dir: Path = field(default_factory=lambda: Path(os.getenv("SAMPLES_DIR", str(WORKSPACE / "data" / "sample-library"))))
     rules_dir: Path = field(default_factory=lambda: Path(os.getenv("RULES_DIR", str(WORKSPACE / "rules" / "laws"))))
     frontend_dist: Path = field(
         default_factory=lambda: Path(os.getenv("FRONTEND_DIST", str(WORKSPACE / "frontend" / "dist")))

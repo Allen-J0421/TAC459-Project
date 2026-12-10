@@ -89,6 +89,11 @@ def init_db() -> None:
         if "is_guest" not in columns:
             conn.execute("ALTER TABLE profiles ADD COLUMN is_guest INTEGER NOT NULL DEFAULT 0")
         conn.execute("CREATE UNIQUE INDEX IF NOT EXISTS profiles_email ON profiles(email) WHERE email != ''")
+        case_columns = {row["name"] for row in conn.execute("PRAGMA table_info(cases)")}
+        for name in ("sample_id", "request_key"):
+            if name not in case_columns:
+                conn.execute(f"ALTER TABLE cases ADD COLUMN {name} TEXT")
+        conn.execute("CREATE UNIQUE INDEX IF NOT EXISTS cases_request_key ON cases(request_key) WHERE request_key IS NOT NULL")
 
 
 def _row(row: sqlite3.Row | None) -> dict[str, Any] | None:
@@ -177,6 +182,31 @@ def update_case(case_id: str, **fields: Any) -> None:
     cols = ", ".join(f"{k} = ?" for k in fields)
     with connect() as conn:
         conn.execute(f"UPDATE cases SET {cols} WHERE id = ?", [_dump(v) for v in fields.values()] + [case_id])
+
+
+def create_sample_case(*, sample_id: str, mode: str, profile_id: str, request_id: str,
+                       description: str, video_paths: list[str]) -> tuple[dict, bool]:
+    """One atomic insert per per-profile request key, even for concurrent retries."""
+    key = f"{profile_id}:{request_id}"
+    ts = now()
+    with connect() as conn:
+        cursor = conn.execute(
+            """INSERT OR IGNORE INTO cases
+               (id, mode, source, status, stage, description, video_paths, profile_id, sample_id,
+                request_key, created_at, updated_at)
+               VALUES (?, ?, 'mvfoul', 'queued', 'queued', ?, ?, ?, ?, ?, ?, ?)""",
+            (new_id(), mode, description, json.dumps(video_paths), profile_id, sample_id, key, ts, ts),
+        )
+        case = _row(conn.execute("SELECT * FROM cases WHERE request_key = ?", (key,)).fetchone())
+        return case, cursor.rowcount == 1
+
+
+def queue_retry(case_id: str) -> bool:
+    with connect() as conn:
+        return conn.execute(
+            "UPDATE cases SET status='queued', stage='queued', error=NULL, updated_at=? WHERE id=? AND status='error'",
+            (now(), case_id),
+        ).rowcount == 1
 
 
 def get_case(case_id: str) -> dict | None:

@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from enum import Enum
 from typing import Optional
+from uuid import UUID
 
 from pydantic import BaseModel, Field
 
@@ -168,3 +169,9 @@ class AttemptIn(BaseModel):
     action_type: ActionType
     restart: Restart = Restart.UNKNOWN
     rationale: str = Field(min_length=10, max_length=2000)
+
+
+class SampleCaseIn(BaseModel):
+    profile_id: str = Field(min_length=1, max_length=128)
+    mode: str = Field(pattern="^(review|training)$")
+    request_id: UUID
