@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { ArrowRight, Film, LoaderCircle } from "lucide-react";
 import { api } from "../lib/api";
+import { createRequestId } from "../lib/requestId";
 import type { SampleCatalog } from "../lib/types";
 
 export default function SampleLibrary({ mode, profileId }: { mode: "review" | "training"; profileId?: string | null }) {
@@ -31,7 +32,7 @@ export default function SampleLibrary({ mode, profileId }: { mode: "review" | "t
     setBusy(true); setError(null);
     try {
       // Reuse after a network failure: the server's per-user key prevents a second run.
-      requestId.current ||= crypto.randomUUID();
+      requestId.current ||= createRequestId();
       const result = await api.startSample(sample.id, mode, profileId, requestId.current);
       navigate(`/case/${result.id}`);
     } catch (e) {
