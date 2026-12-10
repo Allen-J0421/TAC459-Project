@@ -17,7 +17,18 @@ beforeEach(() => {
   vi.spyOn(api, "samples").mockResolvedValue(catalog);
   vi.spyOn(api, "startSample").mockResolvedValue({ id: "personal-case" });
 });
-afterEach(() => { cleanup(); vi.restoreAllMocks(); });
+afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.unstubAllGlobals(); });
+
+it.each(["review", "training"] as const)("starts %s over LAN HTTP without crypto.randomUUID", async (mode) => {
+  const getRandomValues = crypto.getRandomValues.bind(crypto);
+  vi.stubGlobal("crypto", { getRandomValues });
+  render(<SampleLibrary mode={mode} profileId="user-a" />);
+  fireEvent.click(await screen.findByRole("button", { name: /Sample incident 01/ }));
+  fireEvent.click(screen.getByRole("button", { name: mode === "training" ? "Start training with this case" : "Analyze this sample" }));
+  await waitFor(() => expect(navigate).toHaveBeenCalledWith("/case/personal-case"));
+  const key = vi.mocked(api.startSample).mock.calls[0][3];
+  expect(key).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+});
 
 it.each(["review", "training"] as const)("previews without analysis and explicitly starts a personal %s run", async (mode) => {
   render(<SampleLibrary mode={mode} profileId="user-a" />);
