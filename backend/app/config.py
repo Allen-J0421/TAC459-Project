@@ -24,6 +24,8 @@ class Settings:
     rule_ids: list[str] = field(
         default_factory=lambda: [s.strip() for s in os.getenv("RULE_IDS", "L11,L12,L14").split(",") if s.strip()]
     )
+    # Frames per second Gemini samples from each video (unset = Gemini default, 1 fps). Clips are ~5 s.
+    video_fps: float | None = field(default_factory=lambda: float(os.getenv("VIDEO_FPS")) if os.getenv("VIDEO_FPS") else None)
     max_views: int = field(default_factory=lambda: int(os.getenv("MAX_VIEWS", "4")))
     max_upload_mb: int = field(default_factory=lambda: int(os.getenv("MAX_UPLOAD_MB", "50")))
     max_total_upload_mb: int = field(default_factory=lambda: int(os.getenv("MAX_TOTAL_UPLOAD_MB", "100")))

@@ -1,0 +1,292 @@
+{
+ "Set": "test",
+ "Number of actions": 10,
+ "Actions": {
+  "0": {
+   "UrlLocal": "synthetic",
+   "Offence": "No offence",
+   "Contact": "With contact",
+   "Bodypart": "Under body",
+   "Upper body part": "",
+   "Action class": "Challenge",
+   "Severity": "",
+   "Multiple fouls": "No",
+   "Try to play": "Yes",
+   "Touch ball": "No",
+   "Handball": "No handball",
+   "Handball offence": "",
+   "Clips": [
+    {
+     "Url": "Dataset/Test/action_x/clip_0",
+     "Camera type": "Main camera center",
+     "Timestamp": 0,
+     "Replay speed": 1.0
+    },
+    {
+     "Url": "Dataset/Test/action_x/clip_1",
+     "Camera type": "Close-up player or field referee",
+     "Timestamp": 0,
+     "Replay speed": 2.0
+    }
+   ]
+  },
+  "1": {
+   "UrlLocal": "synthetic",
+   "Offence": "Offence",
+   "Contact": "With contact",
+   "Bodypart": "Under body",
+   "Upper body part": "",
+   "Action class": "Tackling",
+   "Severity": "1.0",
+   "Multiple fouls": "No",
+   "Try to play": "Yes",
+   "Touch ball": "No",
+   "Handball": "No handball",
+   "Handball offence": "",
+   "Clips": [
+    {
+     "Url": "Dataset/Test/action_x/clip_0",
+     "Camera type": "Main camera center",
+     "Timestamp": 0,
+     "Replay speed": 1.0
+    },
+    {
+     "Url": "Dataset/Test/action_x/clip_1",
+     "Camera type": "Close-up player or field referee",
+     "Timestamp": 0,
+     "Replay speed": 2.0
+    }
+   ]
+  },
+  "2": {
+   "UrlLocal": "synthetic",
+   "Offence": "Offence",
+   "Contact": "With contact",
+   "Bodypart": "Under body",
+   "Upper body part": "",
+   "Action class": "Standing tackling",
+   "Severity": "3.0",
+   "Multiple fouls": "No",
+   "Try to play": "Yes",
+   "Touch ball": "No",
+   "Handball": "No handball",
+   "Handball offence": "",
+   "Clips": [
+    {
+     "Url": "Dataset/Test/action_x/clip_0",
+     "Camera type": "Main camera center",
+     "Timestamp": 0,
+     "Replay speed": 1.0
+    },
+    {
+     "Url": "Dataset/Test/action_x/clip_1",
+     "Camera type": "Close-up player or field referee",
+     "Timestamp": 0,
+     "Replay speed": 2.0
+    },
+    {
+     "Url": "Dataset/Test/action_x/clip_2",
+     "Camera type": "Close-up player or field referee",
+     "Timestamp": 0,
+     "Replay speed": 2.0
+    }
+   ]
+  },
+  "3": {
+   "UrlLocal": "synthetic",
+   "Offence": "Offence",
+   "Contact": "With contact",
+   "Bodypart": "Under body",
+   "Upper body part": "",
+   "Action class": "High leg",
+   "Severity": "5.0",
+   "Multiple fouls": "No",
+   "Try to play": "Yes",
+   "Touch ball": "No",
+   "Handball": "No handball",
+   "Handball offence": "",
+   "Clips": [
+    {
+     "Url": "Dataset/Test/action_x/clip_0",
+     "Camera type": "Main camera center",
+     "Timestamp": 0,
+     "Replay speed": 1.0
+    },
+    {
+     "Url": "Dataset/Test/action_x/clip_1",
+     "Camera type": "Close-up player or field referee",
+     "Timestamp": 0,
+     "Replay speed": 2.0
+    }
+   ]
+  },
+  "4": {
+   "UrlLocal": "synthetic",
+   "Offence": "Between",
+   "Contact": "With contact",
+   "Bodypart": "Under body",
+   "Upper body part": "",
+   "Action class": "Holding",
+   "Severity": "1.0",
+   "Multiple fouls": "No",
+   "Try to play": "Yes",
+   "Touch ball": "No",
+   "Handball": "No handball",
+   "Handball offence": "",
+   "Clips": [
+    {
+     "Url": "Dataset/Test/action_x/clip_0",
+     "Camera type": "Main camera center",
+     "Timestamp": 0,
+     "Replay speed": 1.0
+    },
+    {
+     "Url": "Dataset/Test/action_x/clip_1",
+     "Camera type": "Close-up player or field referee",
+     "Timestamp": 0,
+     "Replay speed": 2.0
+    }
+   ]
+  },
+  "5": {
+   "UrlLocal": "synthetic",
+   "Offence": "Offence",
+   "Contact": "With contact",
+   "Bodypart": "Under body",
+   "Upper body part": "",
+   "Action class": "Pushing",
+   "Severity": "2.0",
+   "Multiple fouls": "No",
+   "Try to play": "Yes",
+   "Touch ball": "No",
+   "Handball": "No handball",
+   "Handball offence": "",
+   "Clips": [
+    {
+     "Url": "Dataset/Test/action_x/clip_0",
+     "Camera type": "Main camera center",
+     "Timestamp": 0,
+     "Replay speed": 1.0
+    },
+    {
+     "Url": "Dataset/Test/action_x/clip_1",
+     "Camera type": "Close-up player or field referee",
+     "Timestamp": 0,
+     "Replay speed": 2.0
+    }
+   ]
+  },
+  "6": {
+   "UrlLocal": "synthetic",
+   "Offence": "Offence",
+   "Contact": "With contact",
+   "Bodypart": "Under body",
+   "Upper body part": "",
+   "Action class": "Elbowing",
+   "Severity": "4.0",
+   "Multiple fouls": "No",
+   "Try to play": "Yes",
+   "Touch ball": "No",
+   "Handball": "No handball",
+   "Handball offence": "",
+   "Clips": [
+    {
+     "Url": "Dataset/Test/action_x/clip_0",
+     "Camera type": "Main camera center",
+     "Timestamp": 0,
+     "Replay speed": 1.0
+    },
+    {
+     "Url": "Dataset/Test/action_x/clip_1",
+     "Camera type": "Close-up player or field referee",
+     "Timestamp": 0,
+     "Replay speed": 2.0
+    }
+   ]
+  },
+  "7": {
+   "UrlLocal": "synthetic",
+   "Offence": "Offence",
+   "Contact": "With contact",
+   "Bodypart": "Under body",
+   "Upper body part": "",
+   "Action class": "Dive",
+   "Severity": "",
+   "Multiple fouls": "No",
+   "Try to play": "Yes",
+   "Touch ball": "No",
+   "Handball": "No handball",
+   "Handball offence": "",
+   "Clips": [
+    {
+     "Url": "Dataset/Test/action_x/clip_0",
+     "Camera type": "Main camera center",
+     "Timestamp": 0,
+     "Replay speed": 1.0
+    },
+    {
+     "Url": "Dataset/Test/action_x/clip_1",
+     "Camera type": "Close-up player or field referee",
+     "Timestamp": 0,
+     "Replay speed": 2.0
+    }
+   ]
+  },
+  "8": {
+   "UrlLocal": "synthetic",
+   "Offence": "Offence",
+   "Contact": "With contact",
+   "Bodypart": "Under body",
+   "Upper body part": "",
+   "Action class": "Tackling",
+   "Severity": "",
+   "Multiple fouls": "No",
+   "Try to play": "Yes",
+   "Touch ball": "No",
+   "Handball": "No handball",
+   "Handball offence": "",
+   "Clips": [
+    {
+     "Url": "Dataset/Test/action_x/clip_0",
+     "Camera type": "Main camera center",
+     "Timestamp": 0,
+     "Replay speed": 1.0
+    },
+    {
+     "Url": "Dataset/Test/action_x/clip_1",
+     "Camera type": "Close-up player or field referee",
+     "Timestamp": 0,
+     "Replay speed": 2.0
+    }
+   ]
+  },
+  "9": {
+   "UrlLocal": "synthetic",
+   "Offence": "Offence",
+   "Contact": "With contact",
+   "Bodypart": "Under body",
+   "Upper body part": "",
+   "Action class": "",
+   "Severity": "1.0",
+   "Multiple fouls": "No",
+   "Try to play": "Yes",
+   "Touch ball": "No",
+   "Handball": "No handball",
+   "Handball offence": "",
+   "Clips": [
+    {
+     "Url": "Dataset/Test/action_x/clip_0",
+     "Camera type": "Main camera center",
+     "Timestamp": 0,
+     "Replay speed": 1.0
+    },
+    {
+     "Url": "Dataset/Test/action_x/clip_1",
+     "Camera type": "Close-up player or field referee",
+     "Timestamp": 0,
+     "Replay speed": 2.0
+    }
+   ]
+  }
+ }
+}
