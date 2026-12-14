@@ -8,6 +8,16 @@ interactive **reasoning graph** (Evidence → Rule → Inference → Decision). 
 watches, submits a ruling + rationale, then gets a You-vs-RefAI comparison, personalised coaching
 (based on their history), and the reasoning graph with what they covered / missed highlighted.
 
+## Try it on your phone
+
+Scan the code with your phone camera, or open
+**[tac459-project-production.up.railway.app](https://tac459-project-production.up.railway.app)**.
+
+<a href="https://tac459-project-production.up.railway.app"><img src="docs/refai-qr.png" alt="QR code that opens the RefAI website" width="240"></a>
+
+RefAI is a mobile-friendly website, so there is nothing to install. Choose **Explore as a guest**, then open
+**Review Incident** or **Training** and pick a sample case. You don't need your own video.
+
 ## How it works
 
 ```
